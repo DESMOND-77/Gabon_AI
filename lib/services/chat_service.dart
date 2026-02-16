@@ -1,0 +1,413 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+import 'package:gabonai/data/models/chat_message_model.dart';
+import 'package:gabonai/data/models/listing_model.dart';
+import 'package:gabonai/services/listing_service.dart';
+import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:gabonai/core/constants/app_constants.dart';
+
+/// Chat session model for Firestore
+class ChatSession {
+  final String id;
+  final String? userId;
+  final String title;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final List<ChatMessageModel> messages;
+
+  ChatSession({
+    required this.id,
+    this.userId,
+    required this.title,
+    required this.createdAt,
+    required this.updatedAt,
+    this.messages = const [],
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'userId': userId,
+    'title': title,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+    'messages': messages.map((m) => m.toJson()).toList(),
+  };
+
+  factory ChatSession.fromJson(Map<String, dynamic> json) => ChatSession(
+    id: json['id'] as String,
+    userId: json['userId'] as String?,
+    title: json['title'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    updatedAt: DateTime.parse(json['updatedAt'] as String),
+    messages: (json['messages'] as List?)
+        ?.map((m) => ChatMessageModel.fromJson(m))
+        .toList() ?? [],
+  );
+
+  ChatSession copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    List<ChatMessageModel>? messages,
+  }) => ChatSession(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    title: title ?? this.title,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    messages: messages ?? this.messages,
+  );
+}
+
+class ChatService extends ChangeNotifier {
+  List<ChatMessageModel> _messages = [];
+  List<ChatSession> _chatSessions = [];
+  bool _isLoading = false;
+  final ListingService _listingService;
+  String? _currentSessionId;
+
+  ChatService(this._listingService);
+
+  List<ChatMessageModel> get messages => _messages;
+  List<ChatSession> get chatSessions => _chatSessions;
+  bool get isLoading => _isLoading;
+  String? get currentSessionId => _currentSessionId;
+
+  // ==================== Chat Sessions (Firebase) ====================
+
+  /// Load all chat sessions from cache first, then Firebase
+  Future<void> loadChatSessions() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      // Load from cache first
+      final prefs = await SharedPreferences.getInstance();
+      final sessionsJson = prefs.getString(AppConstants.cachedChats);
+      
+      if (sessionsJson != null) {
+        _chatSessions = (json.decode(sessionsJson) as List)
+            .map((e) => ChatSession.fromJson(e))
+            .toList();
+      }
+
+      // Try to fetch from Firebase
+      try {
+        final firebaseSessions = await FirestoreService.getAllChats();
+        if (firebaseSessions.isNotEmpty) {
+          _chatSessions = firebaseSessions.map((data) {
+            return ChatSession(
+              id: data['id'] as String,
+              userId: data['userId'] as String?,
+              title: data['title'] as String? ?? 'New Chat',
+              createdAt: data['createdAt'] != null 
+                  ? DateTime.parse(data['createdAt'] as String)
+                  : DateTime.now(),
+              updatedAt: data['updatedAt'] != null 
+                  ? DateTime.parse(data['updatedAt'] as String)
+                  : DateTime.now(),
+              messages: (data['messages'] as List?)
+                  ?.map((m) => ChatMessageModel.fromJson(m))
+                  .toList() ?? [],
+            );
+          }).toList();
+          await _saveChatSessions();
+        }
+      } catch (e) {
+        debugPrint('Failed to fetch chat sessions from Firebase: $e');
+      }
+    } catch (e) {
+      debugPrint('Failed to load chat sessions: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Create a new chat session
+  Future<ChatSession?> createChatSession({String? userId, String title = 'New Chat'}) async {
+    try {
+      final now = DateTime.now();
+      final session = ChatSession(
+        id: const Uuid().v4(),
+        userId: userId,
+        title: title,
+        createdAt: now,
+        updatedAt: now,
+        messages: [
+          ChatMessageModel(
+            id: const Uuid().v4(),
+            content: 'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
+            sender: ChatMessageSender.ai,
+            timestamp: now,
+          ),
+        ],
+      );
+
+      // Save to Firebase
+      try {
+        await FirestoreService.createChat(session.toJson());
+      } catch (e) {
+        debugPrint('Failed to create chat session in Firebase: $e');
+      }
+
+      // Save locally
+      _chatSessions.add(session);
+      _currentSessionId = session.id;
+      await _saveChatSessions();
+      notifyListeners();
+      
+      return session;
+    } catch (e) {
+      debugPrint('Failed to create chat session: $e');
+      return null;
+    }
+  }
+
+  /// Get a chat session by ID
+  ChatSession? getChatSession(String id) {
+    try {
+      return _chatSessions.firstWhere((s) => s.id == id);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Select a chat session
+  void selectChatSession(String? sessionId) {
+    _currentSessionId = sessionId;
+    if (sessionId != null) {
+      final session = getChatSession(sessionId);
+      if (session != null) {
+        _messages = List.from(session.messages);
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Update a chat session
+  Future<bool> updateChatSession(String id, Map<String, dynamic> data) async {
+    try {
+      // Update in Firebase
+      try {
+        await FirestoreService.updateChat(id, data);
+      } catch (e) {
+        debugPrint('Failed to update chat in Firebase: $e');
+      }
+
+      // Update locally
+      final index = _chatSessions.indexWhere((s) => s.id == id);
+      if (index != -1) {
+        _chatSessions[index] = _chatSessions[index].copyWith(
+          title: data['title'] as String?,
+          updatedAt: DateTime.now(),
+        );
+      }
+      
+      await _saveChatSessions();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Failed to update chat session: $e');
+      return false;
+    }
+  }
+
+  /// Delete a chat session
+  Future<bool> deleteChatSession(String id) async {
+    try {
+      // Delete from Firebase
+      try {
+        await FirestoreService.deleteChat(id);
+      } catch (e) {
+        debugPrint('Failed to delete chat from Firebase: $e');
+      }
+
+      // Remove locally
+      _chatSessions.removeWhere((s) => s.id == id);
+      
+      if (_currentSessionId == id) {
+        _currentSessionId = null;
+        _messages = [];
+      }
+      
+      await _saveChatSessions();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Failed to delete chat session: $e');
+      return false;
+    }
+  }
+
+  /// Save chat sessions to SharedPreferences
+  Future<void> _saveChatSessions() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        AppConstants.cachedChats,
+        json.encode(_chatSessions.map((e) => e.toJson()).toList()),
+      );
+    } catch (e) {
+      debugPrint('Failed to save chat sessions: $e');
+    }
+  }
+
+  // ==================== Chat Messages (AI Chat) ====================
+
+  /// Load chat messages (legacy/local AI chat)
+  Future<void> loadMessages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final messagesJson = prefs.getString(AppConstants.chatMessagesKey);
+      
+      if (messagesJson != null) {
+        _messages = (json.decode(messagesJson) as List)
+            .map((e) => ChatMessageModel.fromJson(e))
+            .toList();
+      } else {
+        _messages = [
+          ChatMessageModel(
+            id: const Uuid().v4(),
+            content: 'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
+            sender: ChatMessageSender.ai,
+            timestamp: DateTime.now(),
+          ),
+        ];
+        await _saveMessages();
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Failed to load messages: $e');
+    }
+  }
+
+  /// Send a message (AI chat)
+  Future<void> sendMessage(String content) async {
+    try {
+      final userMessage = ChatMessageModel(
+        id: const Uuid().v4(),
+        content: content,
+        sender: ChatMessageSender.user,
+        timestamp: DateTime.now(),
+      );
+
+      _messages.add(userMessage);
+      await _saveMessages();
+      notifyListeners();
+
+      _isLoading = true;
+      notifyListeners();
+
+      await Future.delayed(const Duration(seconds: 1));
+
+      final aiResponse = _generateAIResponse(content);
+      final aiMessage = ChatMessageModel(
+        id: const Uuid().v4(),
+        content: aiResponse,
+        sender: ChatMessageSender.ai,
+        timestamp: DateTime.now(),
+      );
+
+      _messages.add(aiMessage);
+      await _saveMessages();
+    } catch (e) {
+      debugPrint('Failed to send message: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Generate AI response based on user message
+  String _generateAIResponse(String userMessage) {
+    final lowerMessage = userMessage.toLowerCase();
+
+    if (lowerMessage.contains('emploi') || lowerMessage.contains('travail') || lowerMessage.contains('job')) {
+      final jobs = _listingService.filterByCategory(ListingCategory.jobs);
+      if (jobs.isEmpty) {
+        return 'Désolé, il n\'y a pas d\'offres d\'emploi disponibles pour le moment.';
+      }
+      return 'J\'ai trouvé ${jobs.length} offre${jobs.length > 1 ? 's' : ''} d\'emploi:\n\n${_formatListings(jobs)}';
+    }
+
+    if (lowerMessage.contains('stage') || lowerMessage.contains('internship')) {
+      final internships = _listingService.filterByCategory(ListingCategory.internships);
+      if (internships.isEmpty) {
+        return 'Désolé, il n\'y a pas de stages disponibles pour le moment.';
+      }
+      return 'Voici ${internships.length} stage${internships.length > 1 ? 's' : ''} disponible${internships.length > 1 ? 's' : ''}:\n\n${_formatListings(internships)}';
+    }
+
+    if (lowerMessage.contains('logement') || lowerMessage.contains('appartement') || lowerMessage.contains('maison')) {
+      final housing = _listingService.filterByCategory(ListingCategory.housing);
+      if (housing.isEmpty) {
+        return 'Désolé, il n\'y a pas de logements disponibles pour le moment.';
+      }
+      return 'J\'ai trouvé ${housing.length} logement${housing.length > 1 ? 's' : ''}:\n\n${_formatListings(housing)}';
+    }
+
+    if (lowerMessage.contains('service')) {
+      final services = _listingService.filterByCategory(ListingCategory.services);
+      if (services.isEmpty) {
+        return 'Désolé, il n\'y a pas de services disponibles pour le moment.';
+      }
+      return 'Voici ${services.length} service${services.length > 1 ? 's' : ''} disponible${services.length > 1 ? 's' : ''}:\n\n${_formatListings(services)}';
+    }
+
+    if (lowerMessage.contains('vente') || lowerMessage.contains('acheter') || lowerMessage.contains('achat')) {
+      final sales = _listingService.filterByCategory(ListingCategory.sales);
+      if (sales.isEmpty) {
+        return 'Désolé, il n\'y a pas d\'articles en vente pour le moment.';
+      }
+      return 'J\'ai trouvé ${sales.length} article${sales.length > 1 ? 's' : ''} en vente:\n\n${_formatListings(sales)}';
+    }
+
+    if (lowerMessage.contains('bonjour') || lowerMessage.contains('salut') || lowerMessage.contains('hello')) {
+      return 'Bonjour! Comment puis-je vous aider aujourd\'hui? Je peux vous aider à trouver des emplois, stages, logements, services ou articles en vente à Gabon.';
+    }
+
+    if (lowerMessage.contains('aide') || lowerMessage.contains('help') || lowerMessage.contains('comment')) {
+      return 'Je peux vous aider à trouver:\n• Emplois et opportunités de travail\n• Stages et formations\n• Logements (appartements, maisons)\n• Services (plomberie, électricité, etc.)\n• Articles en vente\n\nPosez-moi simplement une question sur ce que vous cherchez!';
+    }
+
+    final allListings = _listingService.searchListings(userMessage);
+    if (allListings.isNotEmpty) {
+      return 'J\'ai trouvé ${allListings.length} résultat${allListings.length > 1 ? 's' : ''} correspondant à votre recherche:\n\n${_formatListings(allListings.take(5).toList())}';
+    }
+
+    return 'Je n\'ai pas trouvé de résultats pour votre recherche. Essayez de reformuler votre question ou demandez-moi de l\'aide pour voir ce que je peux faire.';
+  }
+
+  String _formatListings(List<ListingModel> listings) {
+    return listings.take(3).map((listing) {
+      final priceStr = listing.price != null ? '${listing.price!.toStringAsFixed(0)} FCFA' : 'Prix non spécifié';
+      return '${listing.category.emoji} ${listing.title}\n📍 ${listing.location}\n💰 $priceStr';
+    }).join('\n\n');
+  }
+
+  /// Clear the current chat
+  Future<void> clearChat() async {
+    _messages.clear();
+    await _saveMessages();
+    await loadMessages();
+  }
+
+  /// Save messages to SharedPreferences
+  Future<void> _saveMessages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        AppConstants.chatMessagesKey,
+        json.encode(_messages.map((e) => e.toJson()).toList()),
+      );
+    } catch (e) {
+      debugPrint('Failed to save messages: $e');
+    }
+  }
+}
+

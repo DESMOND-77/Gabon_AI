@@ -1,0 +1,42 @@
+name: gabonai
+description: "Gabon AI Agent is a secure and intelligent chatbot designed to centralize local opportunities in Gabon, offering personalized interactions and a moderated platform for jobs, housing, and more, all while ensuring data sovereignty."
+publish_to: "none"
+version: 1.0.0
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.1.0
+  provider: ^6.1.2
+  go_router: ^16.2.0
+  shared_preferences: ^2.0.0
+  intl: 0.20.2
+  uuid: ^4.0.0
+  firebase_core: ^4.4.0
+  firebase_auth: ^6.1.4
+  google_sign_in: ^7.2.0
+  sign_in_button: ^4.0.1
+  google_sign_in_platform_interface: ^3.1.0
+  cloud_firestore: ^6.1.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/icons/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  # Upload your logo into assets/icons/app_logo.png (via the Assets panel)
+  image_path: assets/icons/app_logo.png
+  remove_alpha_ios: true

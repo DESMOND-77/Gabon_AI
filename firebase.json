@@ -1,0 +1,27 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "agentai-be16f",
+          "configurations": {
+            "android": "1:468851465331:android:2b6d01f02c8bbee819de06",
+            "ios": "1:468851465331:ios:87e5186d8f73ceb919de06",
+            "web": "1:468851465331:web:d5da7d5a18d67e4419de06"
+          }
+        }
+      },
+      "android": {
+        "default": {
+          "projectId": "agentai-be16f",
+          "appId": "1:468851465331:android:2b6d01f02c8bbee819de06",
+          "fileOutput": "android/app/google-services.json"
+        }
+      }
+    }
+  }
+}

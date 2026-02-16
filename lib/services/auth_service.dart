@@ -1,0 +1,363 @@
+import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+import 'package:gabonai/data/models/user_model.dart';
+import 'package:gabonai/core/constants/app_constants.dart';
+
+class AuthService extends ChangeNotifier {
+  UserModel? _currentUser;
+  bool _isLoading = false;
+  String? _msg;
+  String? get msg => _msg;
+  UserModel? get currentUser => _currentUser;
+  bool get isLoading => _isLoading;
+  bool get isLoggedIn => _currentUser != null;
+  bool get isAdmin => _currentUser?.role == UserRole.admin;
+
+  // Firebase Auth Service instance
+  final FirebaseAuthService _firebaseAuth = FirebaseAuthService();
+
+  AuthService();
+
+  /// Initialize auth service - load cached user first, then verify with Firebase
+  Future<void> initialize() async {
+    _isLoading = true;
+    notifyListeners();
+
+    try {
+      // First, try to load cached user from SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      final userJson = prefs.getString(AppConstants.cachedUser);
+      
+      if (userJson != null) {
+        _currentUser = UserModel.fromJson(json.decode(userJson));
+        debugPrint('Loaded user from cache: ${_currentUser?.email}');
+        
+      }
+
+      // Check Firebase auth state
+      final firebaseUser = _firebaseAuth.currentUser;
+      if (firebaseUser != null) {
+        // User is logged in with Firebase Auth, sync with Firestore
+        try {
+          await _syncWithFirestore(firebaseUser.uid);
+        } catch (e) {
+          debugPrint('Failed to sync with Firestore: $e');
+        }
+      }
+    } catch (e) {
+      debugPrint('Failed to initialize auth: $e');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Sync user data with Firestore
+  Future<void> _syncWithFirestore(String firebaseUid) async {
+    try {
+      final firestoreUser = await FirestoreService.getUser(firebaseUid);
+      if (firestoreUser != null) {
+        _currentUser = UserModel.fromJson(firestoreUser);
+        await _cacheUser(_currentUser!);
+      }
+    } catch (e) {
+      debugPrint('Failed to sync with Firestore: $e');
+    }
+  }
+
+  /// Cache user to SharedPreferences
+  Future<void> _cacheUser(UserModel user) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(AppConstants.cachedUser, json.encode(user.toJson()));
+    } catch (e) {
+      debugPrint('Failed to cache user: $e');
+    }
+  }
+
+  /// Register a new user - creates Firebase Auth user and Firestore document
+  Future<bool> register({
+    required String email,
+    required String password,
+    required String fullName,
+    String? phoneNumber,
+  }) async {
+    try {
+      _isLoading = true;
+      _msg = null;
+      notifyListeners();
+
+      // Check if user already exists in Firestore
+      try {
+        final existingUser = await FirestoreService.getUserByEmail(email);
+        if (existingUser != null) {
+          _msg = 'Cet email est déjà utilisé';
+          return false;
+        }
+      } catch (e) {
+        debugPrint('Error checking existing user: $e');
+      }
+
+      // Create user with Firebase Auth
+      String? firebaseUid;
+      try {
+        final credential = await _firebaseAuth.createUserWithEmailAndPassword(
+          email,
+          password,
+        );
+        firebaseUid = credential?.user?.uid;
+      } on FirebaseAuthException catch (e) {
+        _msg = _getAuthErrorMessage(e.code);
+        return false;
+      }
+
+      // Create user document in Firestore
+      final now = DateTime.now();
+      final newUser = UserModel(
+        id: firebaseUid ?? const Uuid().v4(),
+        email: email,
+        fullName: fullName,
+        phoneNumber: phoneNumber,
+        role: email == 'admin@gabon.ai' ? UserRole.admin : UserRole.user,
+        createdAt: now,
+        updatedAt: now,
+      );
+
+      // Save to Firestore
+      try {
+        await FirestoreService.createUser(newUser.toJson());
+      } catch (e) {
+        debugPrint('Failed to create user in Firestore: $e');
+      }
+
+      // Cache locally
+      _currentUser = newUser;
+      await _cacheUser(newUser);
+      
+      return true;
+    } catch (e) {
+      debugPrint('Registration error: $e');
+      _msg = 'Erreur lors de l\'inscription';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Login with email and password
+  Future<bool> login({required String email, required String password}) async {
+    try {
+      _isLoading = true;
+      _msg = null;
+      notifyListeners();
+
+      // Try Firebase Auth login
+      try {
+        await _firebaseAuth.loginWithEmailAndPassword(email, password);
+      } on FirebaseAuthException catch (e) {
+        _msg = _getAuthErrorMessage(e.code);
+        return false;
+      }
+
+      // Get user from Firestore
+      final userData = await FirestoreService.getUserByEmail(email);
+      
+      if (userData == null) {
+        // User exists in Firebase Auth but not in Firestore - create document
+        debugPrint('User not in Firestore, creating document...');
+        final newUser = UserModel(
+          id: _firebaseAuth.currentUser?.uid ?? const Uuid().v4(),
+          email: email,
+          fullName: _firebaseAuth.currentUser?.displayName ?? 'User',
+          role: email == 'admin@gabon.ai' ? UserRole.admin : UserRole.user,
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        
+        try {
+          await FirestoreService.createUser(newUser.toJson());
+          _currentUser = newUser;
+        } catch (e) {
+          debugPrint('Failed to create user in Firestore: $e');
+          // Still allow login with basic info
+          _currentUser = newUser;
+        }
+      } else {
+        _currentUser = UserModel.fromJson(userData);
+      }
+
+      // Cache user
+      await _cacheUser(_currentUser!);
+      
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _msg = _getAuthErrorMessage(e.code);
+      return false;
+    } catch (e) {
+      debugPrint('Login error: $e');
+      _msg = 'Erreur lors de la connexion';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Logout - clear cache and sign out from Firebase
+  Future<void> logout() async {
+    try {
+      await _firebaseAuth.logout();
+      
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.cachedUser);
+      
+      _currentUser = null;
+      _msg = null;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Logout error: $e');
+    }
+  }
+
+  /// Get current user from cache
+  UserModel? getCurrentUser() {
+    return _currentUser;
+  }
+
+  /// Update user profile
+  Future<bool> updateUser({
+    String? fullName,
+    String? phoneNumber,
+  }) async {
+    if (_currentUser == null) return false;
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      final updatedUser = _currentUser!.copyWith(
+        fullName: fullName ?? _currentUser!.fullName,
+        phoneNumber: phoneNumber ?? _currentUser!.phoneNumber,
+        updatedAt: DateTime.now(),
+      );
+
+      // Update in Firestore
+      try {
+        await FirestoreService.updateUser(_currentUser!.id, {
+          'fullName': updatedUser.fullName,
+          'phoneNumber': updatedUser.phoneNumber,
+          'updatedAt': updatedUser.updatedAt.toIso8601String(),
+        });
+      } catch (e) {
+        debugPrint('Failed to update user in Firestore: $e');
+      }
+
+      // Update local cache
+      _currentUser = updatedUser;
+      await _cacheUser(updatedUser);
+      
+      return true;
+    } catch (e) {
+      debugPrint('Failed to update user: $e');
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Delete user account
+  Future<bool> deleteAccount() async {
+    if (_currentUser == null) return false;
+
+    try {
+      _isLoading = true;
+      notifyListeners();
+
+      // Delete from Firestore
+      try {
+        await FirestoreService.deleteUser(_currentUser!.id);
+      } catch (e) {
+        debugPrint('Failed to delete user from Firestore: $e');
+      }
+
+      // Delete from Firebase Auth
+      try {
+        await _firebaseAuth.deleteUser();
+      } catch (e) {
+        debugPrint('Failed to delete Firebase user: $e');
+      }
+
+      // Clear cache
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.cachedUser);
+      
+      _currentUser = null;
+      
+      return true;
+    } catch (e) {
+      debugPrint('Failed to delete account: $e');
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Send password reset email
+  Future<bool> resetPassword(String email) async {
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email);
+      return true;
+    } catch (e) {
+      debugPrint('Failed to send reset email: $e');
+      return false;
+    }
+  }
+
+  /// Get user by ID from Firestore
+  Future<UserModel?> getUserById(String id) async {
+    try {
+      final userData = await FirestoreService.getUser(id);
+      if (userData != null) {
+        return UserModel.fromJson(userData);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Failed to get user: $e');
+      return null;
+    }
+  }
+
+  /// Get all users (admin only)
+  Future<List<UserModel>> getAllUsers() async {
+    try {
+      final usersData = await FirestoreService.getAllUsers();
+      return usersData.map((data) => UserModel.fromJson(data)).toList();
+    } catch (e) {
+      debugPrint('Failed to get all users: $e');
+      return [];
+    }
+  }
+
+  /// Convert Firebase Auth error code to user-friendly message
+  String _getAuthErrorMessage(String code) {
+    return switch (code) {
+      'user-disabled' => 'Compte désactivé',
+      'invalid-email' => 'Email invalide',
+      'wrong-password' => 'Mot de passe invalide',
+      'user-not-found' => 'Compte inexistant',
+      'email-already-in-use' => 'Cet email est déjà utilisé',
+      'weak-password' => 'Le mot de passe est trop faible',
+      'operation-not-allowed' => 'Opération non autorisée',
+      'network-request-failed' => 'Erreur réseau',
+      _ => 'Erreur: $code',
+    };
+  }
+}
+

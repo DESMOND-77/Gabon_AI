@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "468851465331",
+    "project_id": "agentai-be16f",
+    "storage_bucket": "agentai-be16f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:468851465331:android:2b6d01f02c8bbee819de06",
+        "android_client_info": {
+          "package_name": "com.example.gabonai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDpcFH3RREb27hjE8HwegEHB4C6ach-pi8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

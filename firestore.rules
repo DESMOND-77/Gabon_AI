@@ -1,0 +1,62 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is authenticated
+    function isAuth() {
+      return request.auth != null;
+    }
+
+    // Helper function to check if user owns the document
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // ==================== USERS COLLECTION ====================
+    match /users/{userId} {
+      // Allow users to read all user profiles
+      allow read: if isAuth();
+      
+      // Allow authenticated users to create their profile during signup
+      allow create: if isAuth();
+      
+      // Allow users to update their own profile
+      allow update: if isAuth() && isOwner(userId);
+      
+      // Allow users to delete their own profile
+      allow delete: if isAuth() && isOwner(userId);
+    }
+
+    // ==================== CHATS COLLECTION ====================
+    match /chats/{chatId} {
+      // Allow authenticated users to read chats
+      allow read: if isAuth();
+      
+      // Allow creating new chats
+      allow create: if isAuth() && 
+                       request.resource.data.userId == request.auth.uid;
+      
+      // Allow updating own chats
+      allow update: if isAuth() && 
+                       resource.data.userId == request.auth.uid;
+      
+      // Allow deleting own chats
+      allow delete: if isAuth() && 
+                       resource.data.userId == request.auth.uid;
+    }
+
+    // ==================== CATEGORY COLLECTION ====================
+    match /category/{categoryId} {
+      // Allow all authenticated users to read categories
+      allow read: if isAuth();
+      
+      // Allow authenticated users to create categories
+      allow create: if isAuth();
+      
+      // Allow updating categories (you may want to restrict this further)
+      allow update: if isAuth();
+      
+      // Allow deleting categories (you may want to restrict this further)
+      allow delete: if isAuth();
+    }
+  }
+}
