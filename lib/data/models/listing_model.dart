@@ -1,4 +1,5 @@
 class ListingModel {
+  final String fId;
   final String id;
   final String title;
   final String description;
@@ -13,6 +14,7 @@ class ListingModel {
   final DateTime updatedAt;
 
   ListingModel({
+    required this.fId,
     required this.id,
     required this.title,
     required this.description,
@@ -28,6 +30,7 @@ class ListingModel {
   });
 
   Map<String, dynamic> toJson() => {
+    // 'Fid': fId,
     'id': id,
     'title': title,
     'description': description,
@@ -43,6 +46,7 @@ class ListingModel {
   };
 
   factory ListingModel.fromJson(Map<String, dynamic> json) => ListingModel(
+    fId: json['Fid'] as String,
     id: json['id'] as String,
     title: json['title'] as String,
     description: json['description'] as String,
@@ -64,6 +68,7 @@ class ListingModel {
   );
 
   ListingModel copyWith({
+    String? fId,
     String? id,
     String? title,
     String? description,
@@ -77,6 +82,7 @@ class ListingModel {
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => ListingModel(
+    fId: fId ?? this.fId,
     id: id ?? this.id,
     title: title ?? this.title,
     description: description ?? this.description,
