@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in_platform_interface/google_sign_in_platform_interface.dart';
 
-
 class Auth {
   final FirebaseAuth _firebaseAuth = FirebaseAuth.instance;
 
@@ -18,7 +17,7 @@ class Auth {
         password: password,
       );
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 
@@ -27,7 +26,7 @@ class Auth {
     try {
       await _firebaseAuth.signOut();
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 
@@ -42,7 +41,7 @@ class Auth {
         password: password,
       );
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 
@@ -69,8 +68,8 @@ class Auth {
           idToken: idToken,
         );
 
-        UserCredential userCredential = await FirebaseAuth.instance
-            .signInWithCredential(credential);
+        UserCredential userCredential =
+            await FirebaseAuth.instance.signInWithCredential(credential);
         final firebaseUser = userCredential.user;
 
         if (firebaseUser != null) {
@@ -82,9 +81,6 @@ class Auth {
               ),
             ),
           );
-          // Navigator.of(context).pushReplacement(
-          //   MaterialPageRoute(builder: (context) => RedirectionPage()),
-          // );
         }
       } else {
         // message d'erreur
@@ -110,7 +106,7 @@ class Auth {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email);
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 
@@ -119,7 +115,7 @@ class Auth {
     try {
       await _firebaseAuth.currentUser!.delete();
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 
@@ -128,7 +124,7 @@ class Auth {
     try {
       await _firebaseAuth.currentUser!.updatePassword(password);
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 
@@ -137,7 +133,7 @@ class Auth {
     try {
       await _firebaseAuth.currentUser!.updateDisplayName(displayName);
     } catch (e) {
-      print(e);
+      return Future.error(e);
     }
   }
 }

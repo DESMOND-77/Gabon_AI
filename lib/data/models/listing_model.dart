@@ -30,7 +30,6 @@ class ListingModel {
   });
 
   Map<String, dynamic> toJson() => {
-    // 'Fid': fId,
     'id': id,
     'title': title,
     'description': description,

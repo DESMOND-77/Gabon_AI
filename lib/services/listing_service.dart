@@ -30,18 +30,14 @@ class ListingService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Then try to fetch from Firebase in the background
+      // try to fetch from Firebase in the background
       try {
         await _fetchListingsFromFirebase();
         _isFromCache = false;
       } catch (e) {
         debugPrint('Failed to fetch listings from Firebase: $e');
-        // Keep cached data if Firebase fails
-        // if (_listings.isEmpty) {
-        //   await _initializeSampleData();
-        // }
 
-        // First, try to load from SharedPreferences cache
+        // try to load from SharedPreferences cache
         final prefs = await SharedPreferences.getInstance();
         final listingsJson = prefs.getString(AppConstants.listingsKey);
 
@@ -55,10 +51,7 @@ class ListingService extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('Failed to load listings: $e');
-      // Try to initialize sample data as fallback
-      // if (_listings.isEmpty) {
-      //   await _initializeSampleData();
-      // }
+      
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -284,99 +277,6 @@ class ListingService extends ChangeNotifier {
       debugPrint('Failed to save listings: $e');
     }
   }
-
-  /// Initialize sample data (fallback when no data available)
-  // Future<void> _initializeSampleData() async {
-  //   final sampleListings = [
-  //     ListingModel(
-  //       id: const Uuid().v4(),
-  //       title: 'Développeur Full Stack - Libreville',
-  //       description: 'Entreprise tech recherche développeur expérimenté en Flutter et Node.js pour projet innovant. CDI avec avantages sociaux.',
-  //       category: ListingCategory.jobs,
-  //       location: 'Libreville',
-  //       price: 800000,
-  //       contactInfo: 'jobs@techgabon.com',
-  //       creatorId: 'sample',
-  //       creatorName: 'Tech Gabon',
-  //       status: ListingStatus.approved,
-  //       createdAt: DateTime.now().subtract(const Duration(days: 2)),
-  //       updatedAt: DateTime.now().subtract(const Duration(days: 2)),
-  //     ),
-  //     ListingModel(
-  //       id: const Uuid().v4(),
-  //       title: 'Stage en Marketing Digital',
-  //       description: 'Stage de 6 mois pour étudiant en marketing. Travail sur les réseaux sociaux et campagnes publicitaires.',
-  //       category: ListingCategory.internships,
-  //       location: 'Port-Gentil',
-  //       contactInfo: '+241 06 12 34 56',
-  //       creatorId: 'sample',
-  //       creatorName: 'Marketing Plus',
-  //       status: ListingStatus.approved,
-  //       createdAt: DateTime.now().subtract(const Duration(days: 5)),
-  //       updatedAt: DateTime.now().subtract(const Duration(days: 5)),
-  //     ),
-  //     ListingModel(
-  //       id: const Uuid().v4(),
-  //       title: 'Appartement F3 - Centre Ville',
-  //       description: 'Bel appartement 3 pièces meublé, climatisé, parking sécurisé. Proche commerces et transports.',
-  //       category: ListingCategory.housing,
-  //       location: 'Libreville Centre',
-  //       price: 350000,
-  //       contactInfo: '+241 07 23 45 67',
-  //       creatorId: 'sample',
-  //       creatorName: 'Immobilier Gabon',
-  //       status: ListingStatus.approved,
-  //       createdAt: DateTime.now().subtract(const Duration(days: 1)),
-  //       updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-  //     ),
-  //     ListingModel(
-  //       id: const Uuid().v4(),
-  //       title: 'Plombier Professionnel',
-  //       description: 'Service de plomberie rapide et efficace. Dépannage 24/7, installation sanitaire, détection de fuites.',
-  //       category: ListingCategory.services,
-  //       location: 'Libreville et environs',
-  //       price: 15000,
-  //       contactInfo: '+241 06 98 76 54',
-  //       creatorId: 'sample',
-  //       creatorName: 'Pro Services',
-  //       status: ListingStatus.approved,
-  //       createdAt: DateTime.now().subtract(const Duration(hours: 12)),
-  //       updatedAt: DateTime.now().subtract(const Duration(hours: 12)),
-  //     ),
-  //     ListingModel(
-  //       id: const Uuid().v4(),
-  //       title: 'iPhone 13 Pro - Comme Neuf',
-  //       description: 'iPhone 13 Pro 256Go, état impeccable avec boîte et accessoires d\'origine. Garantie 6 mois.',
-  //       category: ListingCategory.sales,
-  //       location: 'Libreville',
-  //       price: 450000,
-  //       contactInfo: '+241 06 11 22 33',
-  //       creatorId: 'sample',
-  //       creatorName: 'Tech Store',
-  //       status: ListingStatus.approved,
-  //       createdAt: DateTime.now().subtract(const Duration(hours: 6)),
-  //       updatedAt: DateTime.now().subtract(const Duration(hours: 6)),
-  //     ),
-  //   ];
-
-  //   final prefs = await SharedPreferences.getInstance();
-  //   await prefs.setString(
-  //     AppConstants.listingsKey,
-  //     json.encode(sampleListings.map((e) => e.toJson()).toList()),
-  //   );
-
-  //   // Also save to Firebase for persistence
-  //   try {
-  //     for (final listing in sampleListings) {
-  //       await FirestoreService.createCategory(listing.toJson());
-  //     }
-  //   } catch (e) {
-  //     debugPrint('Failed to save sample data to Firebase: $e');
-  //   }
-
-  //   _listings = sampleListings;
-  //   notifyListeners();
-  // }
 
   // ==================== Category CRUD with Firebase ====================
 

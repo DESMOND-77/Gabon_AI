@@ -3,7 +3,6 @@ import 'package:gabonai/core/constants/app_constants.dart';
 import 'package:gabonai/presentation/screens/auth/logo.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-// import 'package:gabonai/core/theme/app_theme.dart';
 import 'package:gabonai/core/theme/app_spacing.dart';
 import 'package:gabonai/core/theme/app_colors.dart';
 import 'package:gabonai/core/routes/app_router.dart';

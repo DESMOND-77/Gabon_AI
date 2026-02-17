@@ -1,6 +1,3 @@
-// Firebase Service
-// Firebase backend integration with Firestore CRUD operations
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -343,29 +340,5 @@ class FirebaseAuthService {
   /// Ensure Google Sign-In is initialized
   Future<void> ensureInitialized() {
     return GoogleSignInPlatform.instance.init(const InitParameters());
-  }
-}
-
-/// Firebase Storage operations (placeholder for future implementation)
-class FirebaseStorageService {
-  /// Upload file
-  Future<String?> uploadFile(String path, List<int> bytes) async {
-    // TODO: Implement actual Firebase storage upload
-    debugPrint("Firebase uploadFile: $path");
-    return null;
-  }
-
-  /// Get download URL
-  Future<String?> getDownloadURL(String path) async {
-    // TODO: Implement actual Firebase storage URL
-    debugPrint("Firebase getDownloadURL: $path");
-    return null;
-  }
-
-  /// Delete file
-  Future<bool> deleteFile(String path) async {
-    // TODO: Implement actual Firebase storage delete
-    debugPrint("Firebase deleteFile: $path");
-    return true;
   }
 }
