@@ -22,6 +22,9 @@ dependencies:
   sign_in_button: ^4.0.1
   google_sign_in_platform_interface: ^3.1.0
   cloud_firestore: ^6.1.2
+  http: ^1.6.0
+  dart_openai: ^6.1.1
+  
 
 dev_dependencies:
   flutter_test:

@@ -6,6 +6,7 @@ import 'package:gabonai/data/models/chat_message_model.dart';
 import 'package:gabonai/data/models/listing_model.dart';
 import 'package:gabonai/services/listing_service.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:gabonai/services/api/openai_service.dart';
 import 'package:gabonai/core/constants/app_constants.dart';
 
 /// Chat session model for Firestore
@@ -68,9 +69,10 @@ class ChatService extends ChangeNotifier {
   List<ChatSession> _chatSessions = [];
   bool _isLoading = false;
   final ListingService _listingService;
+  final OpenAiService _openAiService;
   String? _currentSessionId;
 
-  ChatService(this._listingService);
+  ChatService(this._listingService, this._openAiService);
 
   List<ChatMessageModel> get messages => _messages;
   List<ChatSession> get chatSessions => _chatSessions;
@@ -303,9 +305,8 @@ class ChatService extends ChangeNotifier {
       _isLoading = true;
       notifyListeners();
 
-      await Future.delayed(const Duration(seconds: 1));
-
-      final aiResponse = _generateAIResponse(content);
+      // call OpenAI (with conversation history + memory)
+      final aiResponse = await _generateAIResponse(content);
       final aiMessage = ChatMessageModel(
         id: const Uuid().v4(),
         content: aiResponse,
@@ -324,7 +325,53 @@ class ChatService extends ChangeNotifier {
   }
 
   /// Generate AI response based on user message
-  String _generateAIResponse(String userMessage) {
+  Future<String> _generateAIResponse(String userMessage) async {
+    // build conversation history
+    final history = _messages.map((m) {
+      final role = m.sender == ChatMessageSender.user ? 'User' : 'Assistant';
+      return '$role: ${m.content}';
+    }).join('\n');
+
+    // simple memory from listings (could be enhanced)
+    final jobs = _listingService.filterByCategory(ListingCategory.jobs);
+    final memory = jobs.isEmpty
+        ? 'Aucune offre d\'emploi en mémoire.'
+        : 'Offres d\'emploi : ' + jobs.take(5).map((j) => j.title).join(', ');
+
+    final prompt = '''
+Vous êtes un assistant intelligent pour l'application GabonAI.
+Mémoire contextuelle :
+$memory
+
+Historique de la conversation :
+$history
+
+User: $userMessage
+Assistant:
+''';
+
+    // if API key wasn't set, skip network call
+    if (!_openAiService.isConfigured) {
+      return _generateLocalResponse(userMessage);
+    }
+
+    try {
+      final response = await _openAiService.generateResponse(prompt);
+      return response;
+    } on QuotaExceededException catch (qe) {
+      debugPrint('Quota exceeded: $qe');
+      // return a polite message rather than failing silently
+      return 'Désolé, nous avons atteint la limite de quota OpenAI. ' 
+             'Veuillez vérifier votre plan ou réessayer plus tard.';
+    } catch (e) {
+      debugPrint('OpenAI error: $e');
+      // fallback to local rules if API call fails
+      return _generateLocalResponse(userMessage);
+    }
+  }
+
+  /// Fallback logic that was previously used before OpenAI integration
+  String _generateLocalResponse(String userMessage) {
     final lowerMessage = userMessage.toLowerCase();
 
     if (lowerMessage.contains('emploi') || lowerMessage.contains('travail') || lowerMessage.contains('job')) {
