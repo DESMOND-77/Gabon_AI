@@ -17,12 +17,29 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
+  late final ChatService _chatService;
 
   @override
   void dispose() {
+    _chatService.removeListener(_onMessagesChanged);
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // read the ChatService once and attach a listener to scroll when messages change
+    _chatService = context.read<ChatService>();
+    _chatService.addListener(_onMessagesChanged);
+    // ensure we scroll to bottom after first frame
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+  }
+
+  void _onMessagesChanged() {
+    // wait a frame to ensure the list has been laid out, then scroll
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
   }
 
   void _scrollToBottom() {
