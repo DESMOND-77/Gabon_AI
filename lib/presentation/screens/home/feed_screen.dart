@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gabonai/services/chat_service.dart';
 import 'package:provider/provider.dart';
 import 'package:gabonai/services/listing_service.dart';
 import 'package:gabonai/data/models/listing_model.dart';
@@ -28,7 +29,13 @@ class _FeedScreenState extends State<FeedScreen> {
     _searchController.dispose();
     super.dispose();
   }
-
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => Provider.of<ListingService>(context, listen: false).loadListings(),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     final listingService = context.watch<ListingService>();

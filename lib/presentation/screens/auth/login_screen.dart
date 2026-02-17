@@ -65,14 +65,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(22),
                   child: Container(
-                    height: 288,
-                    width: 288,
+                    height: 218,
+                    width: 208,
                     decoration: BoxDecoration(
                       color: colorScheme.surfaceContainerHighest,
                       border: Border.all(
                           color: colorScheme.outline.withValues(alpha: 0.2)),
                     ),
-                    child: Image.asset(AppAssets.appLogo, fit: BoxFit.cover),
+                    child: Image.asset(AppAssets.appLogo, fit: BoxFit.fill),
                   ),
                 ),
               ),
