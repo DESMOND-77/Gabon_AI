@@ -30,6 +30,14 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => Provider.of<ListingService>(context, listen: false).loadListings(),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final listingService = context.watch<ListingService>();
     final colorScheme = Theme.of(context).colorScheme;
@@ -86,7 +94,8 @@ class _FeedScreenState extends State<FeedScreen> {
                     right: -2,
                     top: -2,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: colorScheme.secondary,
                         borderRadius: BorderRadius.circular(999),
@@ -144,12 +153,14 @@ class _FeedScreenState extends State<FeedScreen> {
                       ),
                       const SizedBox(width: AppSpacing.sm),
                       ...ListingCategory.values.map((category) => Padding(
-                            padding: const EdgeInsets.only(right: AppSpacing.sm),
+                            padding:
+                                const EdgeInsets.only(right: AppSpacing.sm),
                             child: _CategoryChip(
                               label: category.displayName,
                               emoji: category.emoji,
                               isSelected: _selectedCategory == category,
-                              onTap: () => setState(() => _selectedCategory = category),
+                              onTap: () =>
+                                  setState(() => _selectedCategory = category),
                             ),
                           )),
                     ],
@@ -165,7 +176,8 @@ class _FeedScreenState extends State<FeedScreen> {
                       _minPrice = null;
                       _maxPrice = null;
                     }),
-                    onClearDate: () => setState(() => _datePostedFilter = DatePostedFilter.any),
+                    onClearDate: () => setState(
+                        () => _datePostedFilter = DatePostedFilter.any),
                     onClearAll: () => setState(() {
                       _minPrice = null;
                       _maxPrice = null;
@@ -184,22 +196,29 @@ class _FeedScreenState extends State<FeedScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.inbox_outlined, size: 64, color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
+                            Icon(Icons.inbox_outlined,
+                                size: 64,
+                                color: colorScheme.onSurfaceVariant
+                                    .withValues(alpha: 0.5)),
                             const SizedBox(height: AppSpacing.md),
                             Text(
                               'Aucune annonce disponible',
-                              style: context.textStyles.titleMedium?.withColor(colorScheme.onSurfaceVariant),
+                              style: context.textStyles.titleMedium
+                                  ?.withColor(colorScheme.onSurfaceVariant),
                             ),
                           ],
                         ),
                       )
                     : RefreshIndicator(
-                        onRefresh: () async => await listingService.loadListings(),
+                        onRefresh: () async =>
+                            await listingService.loadListings(),
                         child: ListView.separated(
                           padding: AppSpacing.paddingMd,
                           itemCount: listings.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-                          itemBuilder: (context, index) => ListingCard(listing: listings[index]),
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: AppSpacing.md),
+                          itemBuilder: (context, index) =>
+                              ListingCard(listing: listings[index]),
                         ),
                       ),
           ),
@@ -292,7 +311,8 @@ class _ActiveFiltersBar extends StatelessWidget {
           onPressed: onClearAll,
           child: Text(
             'Effacer',
-            style: context.textStyles.labelLarge?.copyWith(color: colorScheme.primary, fontWeight: FontWeight.w600),
+            style: context.textStyles.labelLarge?.copyWith(
+                color: colorScheme.primary, fontWeight: FontWeight.w600),
           ),
         ),
       ],
@@ -313,7 +333,8 @@ class _FilterChip extends StatelessWidget {
   final IconData icon;
   final VoidCallback onClear;
 
-  const _FilterChip({required this.label, required this.icon, required this.onClear});
+  const _FilterChip(
+      {required this.label, required this.icon, required this.onClear});
 
   @override
   Widget build(BuildContext context) {
@@ -332,7 +353,8 @@ class _FilterChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             label,
-            style: context.textStyles.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+            style: context.textStyles.labelLarge
+                ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(width: 6),
           InkWell(
@@ -340,7 +362,8 @@ class _FilterChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(999),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: Icon(Icons.close, size: 16, color: colorScheme.onSurfaceVariant),
+              child: Icon(Icons.close,
+                  size: 16, color: colorScheme.onSurfaceVariant),
             ),
           ),
         ],
@@ -372,10 +395,14 @@ class _CategoryChip extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? colorScheme.primaryContainer : colorScheme.surfaceContainerHighest,
+          color: isSelected
+              ? colorScheme.primaryContainer
+              : colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? colorScheme.primary : colorScheme.outline.withValues(alpha: 0.3),
+            color: isSelected
+                ? colorScheme.primary
+                : colorScheme.outline.withValues(alpha: 0.3),
             width: isSelected ? 2 : 1,
           ),
         ),
@@ -387,7 +414,9 @@ class _CategoryChip extends StatelessWidget {
             Text(
               label,
               style: context.textStyles.labelLarge?.copyWith(
-                color: isSelected ? colorScheme.onPrimaryContainer : colorScheme.onSurface,
+                color: isSelected
+                    ? colorScheme.onPrimaryContainer
+                    : colorScheme.onSurface,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
               ),
             ),
@@ -397,4 +426,3 @@ class _CategoryChip extends StatelessWidget {
     );
   }
 }
-

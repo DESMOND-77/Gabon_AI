@@ -40,7 +40,7 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllCategories() async {
     try {
       final snapshot = await _firestore.collection('category').get();
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+      return snapshot.docs.map((doc) => {'Fid': doc.id, ...doc.data()}).toList();
     } catch (e) {
       debugPrint('Error getting all categories: $e');
       rethrow;

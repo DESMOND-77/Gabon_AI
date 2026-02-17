@@ -30,18 +30,6 @@ class ListingService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // First, try to load from SharedPreferences cache
-      final prefs = await SharedPreferences.getInstance();
-      final listingsJson = prefs.getString(AppConstants.listingsKey);
-      
-      if (listingsJson != null) {
-        _listings = (json.decode(listingsJson) as List)
-            .map((e) => ListingModel.fromJson(e))
-            .toList();
-        _isFromCache = true;
-        notifyListeners();
-      }
-
       // Then try to fetch from Firebase in the background
       try {
         await _fetchListingsFromFirebase();
@@ -52,6 +40,18 @@ class ListingService extends ChangeNotifier {
         // if (_listings.isEmpty) {
         //   await _initializeSampleData();
         // }
+
+        // First, try to load from SharedPreferences cache
+        final prefs = await SharedPreferences.getInstance();
+        final listingsJson = prefs.getString(AppConstants.listingsKey);
+
+        if (listingsJson != null) {
+          _listings = (json.decode(listingsJson) as List)
+              .map((e) => ListingModel.fromJson(e))
+              .toList();
+          _isFromCache = true;
+          notifyListeners();
+        }
       }
     } catch (e) {
       debugPrint('Failed to load listings: $e');
@@ -69,11 +69,12 @@ class ListingService extends ChangeNotifier {
   Future<void> _fetchListingsFromFirebase() async {
     try {
       final firebaseListings = await FirestoreService.getAllCategories();
-      
+
       if (firebaseListings.isNotEmpty) {
         _listings = firebaseListings.map((data) {
           // Convert Firestore map to ListingModel
           return ListingModel(
+            fId: data['Fid'] as String? ?? '',
             id: data['id'] as String? ?? '',
             title: data['title'] as String? ?? '',
             description: data['description'] as String? ?? '',
@@ -82,7 +83,9 @@ class ListingService extends ChangeNotifier {
               orElse: () => ListingCategory.jobs,
             ),
             location: data['location'] as String? ?? '',
-            price: data['price'] != null ? (data['price'] as num).toDouble() : null,
+            price: data['price'] != null
+                ? (data['price'] as num).toDouble()
+                : null,
             contactInfo: data['contactInfo'] as String? ?? '',
             creatorId: data['creatorId'] as String? ?? '',
             creatorName: data['creatorName'] as String? ?? '',
@@ -90,15 +93,15 @@ class ListingService extends ChangeNotifier {
               (s) => s.name == data['status'],
               orElse: () => ListingStatus.pending,
             ),
-            createdAt: data['createdAt'] != null 
+            createdAt: data['createdAt'] != null
                 ? DateTime.parse(data['createdAt'] as String)
                 : DateTime.now(),
-            updatedAt: data['updatedAt'] != null 
+            updatedAt: data['updatedAt'] != null
                 ? DateTime.parse(data['updatedAt'] as String)
                 : DateTime.now(),
           );
         }).toList();
-        
+
         // Save to local cache
         await _saveListings();
       }
@@ -122,6 +125,7 @@ class ListingService extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final newListing = ListingModel(
+        fId: '', // Will be set by Firebase
         id: const Uuid().v4(),
         title: title,
         description: description,
@@ -155,9 +159,10 @@ class ListingService extends ChangeNotifier {
   }
 
   /// Update listing status - updates Firebase and local cache
-  Future<bool> updateListingStatus(String listingId, ListingStatus status) async {
+  Future<bool> updateListingStatus(
+      String listingId, ListingStatus status) async {
     try {
-      final index = _listings.indexWhere((l) => l.id == listingId);
+      final index = _listings.indexWhere((l) => l.fId == listingId);
       if (index == -1) return false;
 
       final updatedListing = _listings[index].copyWith(
@@ -173,6 +178,7 @@ class ListingService extends ChangeNotifier {
         });
       } catch (e) {
         debugPrint('Failed to update listing in Firebase: $e');
+        return false;
       }
 
       // Update local list
@@ -214,11 +220,12 @@ class ListingService extends ChangeNotifier {
   /// Search listings by query
   List<ListingModel> searchListings(String query) {
     final lowercaseQuery = query.toLowerCase();
-    return approvedListings.where((l) =>
-      l.title.toLowerCase().contains(lowercaseQuery) ||
-      l.description.toLowerCase().contains(lowercaseQuery) ||
-      l.location.toLowerCase().contains(lowercaseQuery)
-    ).toList();
+    return approvedListings
+        .where((l) =>
+            l.title.toLowerCase().contains(lowercaseQuery) ||
+            l.description.toLowerCase().contains(lowercaseQuery) ||
+            l.location.toLowerCase().contains(lowercaseQuery))
+        .toList();
   }
 
   /// Unified local query helper used by the Feed
@@ -279,112 +286,112 @@ class ListingService extends ChangeNotifier {
   }
 
   /// Initialize sample data (fallback when no data available)
-  Future<void> _initializeSampleData() async {
-    final sampleListings = [
-      ListingModel(
-        id: const Uuid().v4(),
-        title: 'Développeur Full Stack - Libreville',
-        description: 'Entreprise tech recherche développeur expérimenté en Flutter et Node.js pour projet innovant. CDI avec avantages sociaux.',
-        category: ListingCategory.jobs,
-        location: 'Libreville',
-        price: 800000,
-        contactInfo: 'jobs@techgabon.com',
-        creatorId: 'sample',
-        creatorName: 'Tech Gabon',
-        status: ListingStatus.approved,
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-      ListingModel(
-        id: const Uuid().v4(),
-        title: 'Stage en Marketing Digital',
-        description: 'Stage de 6 mois pour étudiant en marketing. Travail sur les réseaux sociaux et campagnes publicitaires.',
-        category: ListingCategory.internships,
-        location: 'Port-Gentil',
-        contactInfo: '+241 06 12 34 56',
-        creatorId: 'sample',
-        creatorName: 'Marketing Plus',
-        status: ListingStatus.approved,
-        createdAt: DateTime.now().subtract(const Duration(days: 5)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 5)),
-      ),
-      ListingModel(
-        id: const Uuid().v4(),
-        title: 'Appartement F3 - Centre Ville',
-        description: 'Bel appartement 3 pièces meublé, climatisé, parking sécurisé. Proche commerces et transports.',
-        category: ListingCategory.housing,
-        location: 'Libreville Centre',
-        price: 350000,
-        contactInfo: '+241 07 23 45 67',
-        creatorId: 'sample',
-        creatorName: 'Immobilier Gabon',
-        status: ListingStatus.approved,
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-      ListingModel(
-        id: const Uuid().v4(),
-        title: 'Plombier Professionnel',
-        description: 'Service de plomberie rapide et efficace. Dépannage 24/7, installation sanitaire, détection de fuites.',
-        category: ListingCategory.services,
-        location: 'Libreville et environs',
-        price: 15000,
-        contactInfo: '+241 06 98 76 54',
-        creatorId: 'sample',
-        creatorName: 'Pro Services',
-        status: ListingStatus.approved,
-        createdAt: DateTime.now().subtract(const Duration(hours: 12)),
-        updatedAt: DateTime.now().subtract(const Duration(hours: 12)),
-      ),
-      ListingModel(
-        id: const Uuid().v4(),
-        title: 'iPhone 13 Pro - Comme Neuf',
-        description: 'iPhone 13 Pro 256Go, état impeccable avec boîte et accessoires d\'origine. Garantie 6 mois.',
-        category: ListingCategory.sales,
-        location: 'Libreville',
-        price: 450000,
-        contactInfo: '+241 06 11 22 33',
-        creatorId: 'sample',
-        creatorName: 'Tech Store',
-        status: ListingStatus.approved,
-        createdAt: DateTime.now().subtract(const Duration(hours: 6)),
-        updatedAt: DateTime.now().subtract(const Duration(hours: 6)),
-      ),
-    ];
+  // Future<void> _initializeSampleData() async {
+  //   final sampleListings = [
+  //     ListingModel(
+  //       id: const Uuid().v4(),
+  //       title: 'Développeur Full Stack - Libreville',
+  //       description: 'Entreprise tech recherche développeur expérimenté en Flutter et Node.js pour projet innovant. CDI avec avantages sociaux.',
+  //       category: ListingCategory.jobs,
+  //       location: 'Libreville',
+  //       price: 800000,
+  //       contactInfo: 'jobs@techgabon.com',
+  //       creatorId: 'sample',
+  //       creatorName: 'Tech Gabon',
+  //       status: ListingStatus.approved,
+  //       createdAt: DateTime.now().subtract(const Duration(days: 2)),
+  //       updatedAt: DateTime.now().subtract(const Duration(days: 2)),
+  //     ),
+  //     ListingModel(
+  //       id: const Uuid().v4(),
+  //       title: 'Stage en Marketing Digital',
+  //       description: 'Stage de 6 mois pour étudiant en marketing. Travail sur les réseaux sociaux et campagnes publicitaires.',
+  //       category: ListingCategory.internships,
+  //       location: 'Port-Gentil',
+  //       contactInfo: '+241 06 12 34 56',
+  //       creatorId: 'sample',
+  //       creatorName: 'Marketing Plus',
+  //       status: ListingStatus.approved,
+  //       createdAt: DateTime.now().subtract(const Duration(days: 5)),
+  //       updatedAt: DateTime.now().subtract(const Duration(days: 5)),
+  //     ),
+  //     ListingModel(
+  //       id: const Uuid().v4(),
+  //       title: 'Appartement F3 - Centre Ville',
+  //       description: 'Bel appartement 3 pièces meublé, climatisé, parking sécurisé. Proche commerces et transports.',
+  //       category: ListingCategory.housing,
+  //       location: 'Libreville Centre',
+  //       price: 350000,
+  //       contactInfo: '+241 07 23 45 67',
+  //       creatorId: 'sample',
+  //       creatorName: 'Immobilier Gabon',
+  //       status: ListingStatus.approved,
+  //       createdAt: DateTime.now().subtract(const Duration(days: 1)),
+  //       updatedAt: DateTime.now().subtract(const Duration(days: 1)),
+  //     ),
+  //     ListingModel(
+  //       id: const Uuid().v4(),
+  //       title: 'Plombier Professionnel',
+  //       description: 'Service de plomberie rapide et efficace. Dépannage 24/7, installation sanitaire, détection de fuites.',
+  //       category: ListingCategory.services,
+  //       location: 'Libreville et environs',
+  //       price: 15000,
+  //       contactInfo: '+241 06 98 76 54',
+  //       creatorId: 'sample',
+  //       creatorName: 'Pro Services',
+  //       status: ListingStatus.approved,
+  //       createdAt: DateTime.now().subtract(const Duration(hours: 12)),
+  //       updatedAt: DateTime.now().subtract(const Duration(hours: 12)),
+  //     ),
+  //     ListingModel(
+  //       id: const Uuid().v4(),
+  //       title: 'iPhone 13 Pro - Comme Neuf',
+  //       description: 'iPhone 13 Pro 256Go, état impeccable avec boîte et accessoires d\'origine. Garantie 6 mois.',
+  //       category: ListingCategory.sales,
+  //       location: 'Libreville',
+  //       price: 450000,
+  //       contactInfo: '+241 06 11 22 33',
+  //       creatorId: 'sample',
+  //       creatorName: 'Tech Store',
+  //       status: ListingStatus.approved,
+  //       createdAt: DateTime.now().subtract(const Duration(hours: 6)),
+  //       updatedAt: DateTime.now().subtract(const Duration(hours: 6)),
+  //     ),
+  //   ];
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-      AppConstants.listingsKey,
-      json.encode(sampleListings.map((e) => e.toJson()).toList()),
-    );
-    
-    // Also save to Firebase for persistence
-    try {
-      for (final listing in sampleListings) {
-        await FirestoreService.createCategory(listing.toJson());
-      }
-    } catch (e) {
-      debugPrint('Failed to save sample data to Firebase: $e');
-    }
+  //   final prefs = await SharedPreferences.getInstance();
+  //   await prefs.setString(
+  //     AppConstants.listingsKey,
+  //     json.encode(sampleListings.map((e) => e.toJson()).toList()),
+  //   );
 
-    _listings = sampleListings;
-    notifyListeners();
-  }
+  //   // Also save to Firebase for persistence
+  //   try {
+  //     for (final listing in sampleListings) {
+  //       await FirestoreService.createCategory(listing.toJson());
+  //     }
+  //   } catch (e) {
+  //     debugPrint('Failed to save sample data to Firebase: $e');
+  //   }
+
+  //   _listings = sampleListings;
+  //   notifyListeners();
+  // }
 
   // ==================== Category CRUD with Firebase ====================
-  
+
   /// Load all categories from Firebase and cache
   Future<List<ListingCategory>> loadCategories() async {
     try {
       final categoriesData = await FirestoreService.getAllCategories();
-      
+
       // Cache the categories
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(
         AppConstants.cachedCategories,
         json.encode(categoriesData),
       );
-      
+
       return ListingCategory.values; // Return all predefined categories
     } catch (e) {
       debugPrint('Failed to load categories: $e');
@@ -438,4 +445,3 @@ class ListingService extends ChangeNotifier {
     }
   }
 }
-

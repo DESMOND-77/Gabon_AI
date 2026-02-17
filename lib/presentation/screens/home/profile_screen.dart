@@ -26,9 +26,12 @@ class ProfileScreen extends StatelessWidget {
     }
 
     final userListings = listingService.getUserListings(user.id);
-    final pendingCount = userListings.where((l) => l.status == ListingStatus.pending).length;
-    final approvedCount = userListings.where((l) => l.status == ListingStatus.approved).length;
-    final rejectedCount = userListings.where((l) => l.status == ListingStatus.rejected).length;
+    final pendingCount =
+        userListings.where((l) => l.status == ListingStatus.pending).length;
+    final approvedCount =
+        userListings.where((l) => l.status == ListingStatus.approved).length;
+    final rejectedCount =
+        userListings.where((l) => l.status == ListingStatus.rejected).length;
 
     return Scaffold(
       appBar: AppBar(
@@ -71,7 +74,10 @@ class ProfileScreen extends StatelessWidget {
             padding: AppSpacing.paddingLg,
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [colorScheme.primary, colorScheme.primary.withValues(alpha: 0.7)],
+                colors: [
+                  colorScheme.primary,
+                  colorScheme.primary.withValues(alpha: 0.7)
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -85,29 +91,34 @@ class ProfileScreen extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.person, size: 48, color: colorScheme.onPrimary),
+                  child: Icon(Icons.person,
+                      size: 48, color: colorScheme.onPrimary),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   user.fullName,
-                  style: context.textStyles.headlineMedium?.copyWith(color: colorScheme.onPrimary),
+                  style: context.textStyles.headlineMedium
+                      ?.copyWith(color: colorScheme.onPrimary),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
                   user.email,
-                  style: context.textStyles.bodyMedium?.copyWith(color: colorScheme.onPrimary.withValues(alpha: 0.9)),
+                  style: context.textStyles.bodyMedium?.copyWith(
+                      color: colorScheme.onPrimary.withValues(alpha: 0.9)),
                 ),
                 if (user.phoneNumber != null) ...[
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     user.phoneNumber!,
-                    style: context.textStyles.bodyMedium?.copyWith(color: colorScheme.onPrimary.withValues(alpha: 0.9)),
+                    style: context.textStyles.bodyMedium?.copyWith(
+                        color: colorScheme.onPrimary.withValues(alpha: 0.9)),
                   ),
                 ],
                 if (user.role == UserRole.admin) ...[
                   const SizedBox(height: AppSpacing.sm),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: colorScheme.secondary,
                       borderRadius: BorderRadius.circular(20),
@@ -115,7 +126,8 @@ class ProfileScreen extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.admin_panel_settings, size: 16, color: colorScheme.onSecondary),
+                        Icon(Icons.admin_panel_settings,
+                            size: 16, color: colorScheme.onSecondary),
                         const SizedBox(width: 4),
                         Text(
                           'Administrateur',
@@ -169,11 +181,15 @@ class ProfileScreen extends StatelessWidget {
             Center(
               child: Column(
                 children: [
-                  Icon(Icons.inbox_outlined, size: 64, color: colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
+                  Icon(Icons.inbox_outlined,
+                      size: 64,
+                      color:
+                          colorScheme.onSurfaceVariant.withValues(alpha: 0.5)),
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     'Vous n\'avez pas encore publié d\'annonce',
-                    style: context.textStyles.bodyMedium?.withColor(colorScheme.onSurfaceVariant),
+                    style: context.textStyles.bodyMedium
+                        ?.withColor(colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -185,21 +201,12 @@ class ProfileScreen extends StatelessWidget {
                     children: [
                       ListingCard(listing: listing),
                       Positioned(
-                        top: 12,
-                        right: 12,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: _getStatusColor(listing.status),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            _getStatusLabel(listing.status),
-                            style: context.textStyles.labelSmall?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                        top: 20,
+                        left: 150,
+                        child: Icon(
+                          _getStatusIcon(listing.status),
+                          size: 36,
+                          color: _getStatusColor(listing.status),
                         ),
                       ),
                     ],
@@ -221,14 +228,14 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  String _getStatusLabel(ListingStatus status) {
+  IconData _getStatusIcon(ListingStatus status) {
     switch (status) {
       case ListingStatus.pending:
-        return 'En attente';
+        return Icons.hourglass_empty;
       case ListingStatus.approved:
-        return 'Approuvée';
+        return Icons.check_circle;
       case ListingStatus.rejected:
-        return 'Rejetée';
+        return Icons.cancel;
     }
   }
 }
@@ -257,7 +264,8 @@ class _StatCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               count.toString(),
-              style: context.textStyles.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w700),
+              style: context.textStyles.headlineMedium
+                  ?.copyWith(color: color, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -271,4 +279,3 @@ class _StatCard extends StatelessWidget {
     );
   }
 }
-

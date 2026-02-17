@@ -224,7 +224,7 @@ class _AdminListingCard extends StatelessWidget {
   Future<void> _handleApprove(BuildContext context) async {
     final listingService = context.read<ListingService>();
     final success = await listingService.updateListingStatus(
-      listing.id,
+      listing.fId,
       ListingStatus.approved,
     );
 
@@ -262,7 +262,7 @@ class _AdminListingCard extends StatelessWidget {
 
     final listingService = context.read<ListingService>();
     final success = await listingService.updateListingStatus(
-      listing.id,
+      listing.fId,
       ListingStatus.rejected,
     );
 
