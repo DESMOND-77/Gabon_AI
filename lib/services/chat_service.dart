@@ -489,4 +489,44 @@ class ChatService extends ChangeNotifier {
       debugPrint('Failed to save messages: $e');
     }
   }
+
+  /// Edit an existing message by id. Returns true if successful.
+  Future<bool> editMessage(String id, String newContent) async {
+    try {
+      final index = _messages.indexWhere((m) => m.id == id);
+      if (index == -1) return false;
+
+      final old = _messages[index];
+      _messages[index] = ChatMessageModel(
+        id: old.id,
+        content: newContent,
+        sender: old.sender,
+        timestamp: DateTime.now(),
+      );
+
+      await _saveMessages();
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Failed to edit message: $e');
+      return false;
+    }
+  }
+
+  /// Delete a message by id. Returns true if a message was removed.
+  Future<bool> deleteMessage(String id) async {
+    try {
+      final initialLength = _messages.length;
+      _messages.removeWhere((m) => m.id == id);
+      final removed = _messages.length != initialLength;
+      if (removed) {
+        await _saveMessages();
+        notifyListeners();
+      }
+      return removed;
+    } catch (e) {
+      debugPrint('Failed to delete message: $e');
+      return false;
+    }
+  }
 }

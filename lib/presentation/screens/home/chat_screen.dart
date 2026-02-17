@@ -5,6 +5,7 @@ import 'package:gabonai/data/models/chat_message_model.dart';
 import 'package:gabonai/core/theme/app_spacing.dart';
 import 'package:gabonai/core/theme/app_typography.dart';
 import 'package:gabonai/core/utils/date_utils.dart' as utils;
+import 'package:flutter/services.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -227,22 +228,109 @@ class _MessageBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: isUser ? colorScheme.primary : colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(16),
-                      topRight: const Radius.circular(16),
-                      bottomLeft: Radius.circular(isUser ? 16 : 4),
-                      bottomRight: Radius.circular(isUser ? 4 : 16),
+                GestureDetector(
+                  onLongPress: () async {
+                    final chatService = context.read<ChatService>();
+                    showModalBottomSheet<void>(
+                      context: context,
+                      builder: (ctx) => SafeArea(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.copy),
+                              title: const Text('Copier'),
+                              onTap: () {
+                                Clipboard.setData(ClipboardData(text: message.content));
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message copié')));
+                              },
+                            ),
+                            ListTile(
+                              leading: const Icon(Icons.edit),
+                              title: const Text('Éditer'),
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                showDialog<void>(
+                                  context: context,
+                                  builder: (dctx) {
+                                    final controller = TextEditingController(text: message.content);
+                                    return AlertDialog(
+                                      title: const Text('Éditer le message'),
+                                      content: TextField(
+                                        controller: controller,
+                                        maxLines: null,
+                                        decoration: const InputDecoration(border: OutlineInputBorder()),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(dctx),
+                                          child: const Text('Annuler'),
+                                        ),
+                                        TextButton(
+                                          onPressed: () async {
+                                            final updated = controller.text.trim();
+                                            if (updated.isEmpty) return;
+                                            final ok = await chatService.editMessage(message.id, updated);
+                                            Navigator.pop(dctx);
+                                            if (ok) {
+                                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message modifié')));
+                                            }
+                                          },
+                                          child: const Text('Enregistrer'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                            ListTile(
+                              leading: const Icon(Icons.delete_outline),
+                              title: const Text('Supprimer'),
+                              onTap: () async {
+                                Navigator.pop(ctx);
+                                final confirm = await showDialog<bool>(
+                                  context: context,
+                                  builder: (c) => AlertDialog(
+                                    title: const Text('Supprimer le message'),
+                                    content: const Text('Voulez-vous vraiment supprimer ce message ?'),
+                                    actions: [
+                                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
+                                      TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+                                    ],
+                                  ),
+                                );
+                                if (confirm == true) {
+                                  final removed = await chatService.deleteMessage(message.id);
+                                  if (removed) {
+                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message supprimé')));
+                                  }
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: isUser ? colorScheme.primary : colorScheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.only(
+                        topLeft: const Radius.circular(16),
+                        topRight: const Radius.circular(16),
+                        bottomLeft: Radius.circular(isUser ? 16 : 4),
+                        bottomRight: Radius.circular(isUser ? 4 : 16),
+                      ),
                     ),
-                  ),
-                  child: Text(
-                    message.content,
-                    style: context.textStyles.bodyMedium?.copyWith(
-                      color: isUser ? colorScheme.onPrimary : colorScheme.onSurface,
-                      height: 1.4,
+                    child: _MessageContent(
+                      content: message.content,
+                      style: context.textStyles.bodyMedium?.copyWith(
+                        color: isUser ? colorScheme.onPrimary : colorScheme.onSurface,
+                        height: 1.4,
+                      ) ?? const TextStyle(),
                     ),
                   ),
                 ),
@@ -267,6 +355,90 @@ class _MessageBubble extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _MessageContent extends StatelessWidget {
+  final String content;
+  final TextStyle style;
+
+  const _MessageContent({required this.content, required this.style});
+
+  List<InlineSpan> _parseMarkdownToSpans(String input, TextStyle baseStyle, BuildContext context) {
+    final List<InlineSpan> spans = [];
+
+    final pattern = RegExp(r'(```[\s\S]*?```)|(`[^`]*`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(__[^_]+__)|(_[^_]+_)|(\[[^\]]+\])', multiLine: true);
+    int currentIndex = 0;
+
+    for (final match in pattern.allMatches(input)) {
+      if (match.start > currentIndex) {
+        spans.add(TextSpan(text: input.substring(currentIndex, match.start), style: baseStyle));
+      }
+
+      final matchText = match[0]!;
+
+      if (matchText.startsWith('```') && matchText.endsWith('```')) {
+        final code = matchText.substring(3, matchText.length - 3);
+        spans.add(TextSpan(
+          text: code,
+          style: baseStyle.copyWith(
+            fontFamily: 'monospace',
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.2),
+          ),
+        ));
+      } else if (matchText.startsWith('`') && matchText.endsWith('`')) {
+        final code = matchText.substring(1, matchText.length - 1);
+        spans.add(TextSpan(
+          text: code,
+          style: baseStyle.copyWith(
+            fontFamily: 'monospace',
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.12),
+          ),
+        ));
+      } else if (matchText.startsWith('**') && matchText.endsWith('**')) {
+        final inner = matchText.substring(2, matchText.length - 2);
+        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontWeight: FontWeight.w700)));
+      } else if (matchText.startsWith('*') && matchText.endsWith('*')) {
+        final inner = matchText.substring(1, matchText.length - 1);
+        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontStyle: FontStyle.italic)));
+      } else if (matchText.startsWith('__') && matchText.endsWith('__')) {
+        final inner = matchText.substring(2, matchText.length - 2);
+        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontWeight: FontWeight.w700)));
+      } else if (matchText.startsWith('[') && matchText.endsWith(']')) {
+        final inner = matchText.substring(1, matchText.length - 1);
+        spans.add(TextSpan(
+          text: ' $inner ',
+          style: baseStyle.copyWith(
+            fontFamily: 'monospace',
+            backgroundColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.12),
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+        ));
+      } else if (matchText.startsWith('_') && matchText.endsWith('_')) {
+        final inner = matchText.substring(1, matchText.length - 1);
+        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontStyle: FontStyle.italic)));
+      } else {
+        spans.add(TextSpan(text: matchText, style: baseStyle));
+      }
+
+      currentIndex = match.end;
+    }
+
+    if (currentIndex < input.length) {
+      spans.add(TextSpan(text: input.substring(currentIndex), style: baseStyle));
+    }
+
+    return spans;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final spans = _parseMarkdownToSpans(content, style, context);
+
+    return SelectableText.rich(
+      TextSpan(children: spans, style: style),
+      toolbarOptions: const ToolbarOptions(copy: true, selectAll: true),
     );
   }
 }
