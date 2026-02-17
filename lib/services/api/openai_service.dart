@@ -22,46 +22,32 @@ class OpenAiService {
 
   /// Whether a non-empty API key was provided.
   bool get isConfigured => _apiKey.isNotEmpty;
-// https://router.huggingface.co/v1/chat/
-// https://api.openai.com/v1/completions
-// https://api.openai.com/v1/responses
   OpenAiService(
-      {required String apiKey, String baseUrl = 'https://api.openai.com/v1'})
+      {required String apiKey,
+      String baseUrl = 'https://openrouter.ai/api/v1/chat/completions'})
       : _apiKey = apiKey,
         _baseUrl = baseUrl;
 
   Future<String> generateResponse(String prompt) async {
-    // final uri = Uri.parse('$_baseUrl/responses');
-    // final payload = {
-    //   'model': 'gpt-5.2',
-    //   'prompt': prompt,
-    //   'max_tokens': 500,
-    //   'temperature': 0.7,
-    // };
-
-    // final res = await http.post(
-    //   uri,
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //     'Authorization': 'Bearer $_apiKey',
-    //   },
-    //   body: json.encode(payload),
-    // );
-
     final res = await http.post(
+      // qwen/qwen3-next-80b-a3b-instruct:free
+      // deepseek/deepseek-r1-0528:free
+      // google/gemma-3-27b-it:free
+      // google/gemma-3-4b-it:free
       Uri.parse("https://openrouter.ai/api/v1/chat/completions"),
       headers: {
         "Authorization":
-            "Bearer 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",
+            "Bearer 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",
+        "Content-Type": "application/json",
       },
       body: json.encode({
-        "model": "openai/GPT-4",
+        "model": "google/gemma-3-4b-it:free",
         "messages": [
           {"role": "user", "content": prompt}
         ],
-        "reasoning": {"enabled": true},
-        "max_tokens": 500,
-        "temperature": 0.7,
+        // "reasoning": {"enabled": true},
+        // "max_tokens": 500,
+        // "temperature": 0.7,
       }),
     );
 

@@ -28,24 +28,25 @@ class ChatSession {
   });
 
   Map<String, dynamic> toJson() => {
-    'id': id,
-    'userId': userId,
-    'title': title,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
-    'messages': messages.map((m) => m.toJson()).toList(),
-  };
+        'id': id,
+        'userId': userId,
+        'title': title,
+        'createdAt': createdAt.toIso8601String(),
+        'updatedAt': updatedAt.toIso8601String(),
+        'messages': messages.map((m) => m.toJson()).toList(),
+      };
 
   factory ChatSession.fromJson(Map<String, dynamic> json) => ChatSession(
-    id: json['id'] as String,
-    userId: json['userId'] as String?,
-    title: json['title'] as String,
-    createdAt: DateTime.parse(json['createdAt'] as String),
-    updatedAt: DateTime.parse(json['updatedAt'] as String),
-    messages: (json['messages'] as List?)
-        ?.map((m) => ChatMessageModel.fromJson(m))
-        .toList() ?? [],
-  );
+        id: json['id'] as String,
+        userId: json['userId'] as String?,
+        title: json['title'] as String,
+        createdAt: DateTime.parse(json['createdAt'] as String),
+        updatedAt: DateTime.parse(json['updatedAt'] as String),
+        messages: (json['messages'] as List?)
+                ?.map((m) => ChatMessageModel.fromJson(m))
+                .toList() ??
+            [],
+      );
 
   ChatSession copyWith({
     String? id,
@@ -54,14 +55,15 @@ class ChatSession {
     DateTime? createdAt,
     DateTime? updatedAt,
     List<ChatMessageModel>? messages,
-  }) => ChatSession(
-    id: id ?? this.id,
-    userId: userId ?? this.userId,
-    title: title ?? this.title,
-    createdAt: createdAt ?? this.createdAt,
-    updatedAt: updatedAt ?? this.updatedAt,
-    messages: messages ?? this.messages,
-  );
+  }) =>
+      ChatSession(
+        id: id ?? this.id,
+        userId: userId ?? this.userId,
+        title: title ?? this.title,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        messages: messages ?? this.messages,
+      );
 }
 
 class ChatService extends ChangeNotifier {
@@ -90,7 +92,7 @@ class ChatService extends ChangeNotifier {
       // Load from cache first
       final prefs = await SharedPreferences.getInstance();
       final sessionsJson = prefs.getString(AppConstants.cachedChats);
-      
+
       if (sessionsJson != null) {
         _chatSessions = (json.decode(sessionsJson) as List)
             .map((e) => ChatSession.fromJson(e))
@@ -106,15 +108,16 @@ class ChatService extends ChangeNotifier {
               id: data['id'] as String,
               userId: data['userId'] as String?,
               title: data['title'] as String? ?? 'New Chat',
-              createdAt: data['createdAt'] != null 
+              createdAt: data['createdAt'] != null
                   ? DateTime.parse(data['createdAt'] as String)
                   : DateTime.now(),
-              updatedAt: data['updatedAt'] != null 
+              updatedAt: data['updatedAt'] != null
                   ? DateTime.parse(data['updatedAt'] as String)
                   : DateTime.now(),
               messages: (data['messages'] as List?)
-                  ?.map((m) => ChatMessageModel.fromJson(m))
-                  .toList() ?? [],
+                      ?.map((m) => ChatMessageModel.fromJson(m))
+                      .toList() ??
+                  [],
             );
           }).toList();
           await _saveChatSessions();
@@ -131,7 +134,8 @@ class ChatService extends ChangeNotifier {
   }
 
   /// Create a new chat session
-  Future<ChatSession?> createChatSession({String? userId, String title = 'New Chat'}) async {
+  Future<ChatSession?> createChatSession(
+      {String? userId, String title = 'New Chat'}) async {
     try {
       final now = DateTime.now();
       final session = ChatSession(
@@ -143,7 +147,8 @@ class ChatService extends ChangeNotifier {
         messages: [
           ChatMessageModel(
             id: const Uuid().v4(),
-            content: 'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
+            content:
+                'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
             sender: ChatMessageSender.ai,
             timestamp: now,
           ),
@@ -162,7 +167,7 @@ class ChatService extends ChangeNotifier {
       _currentSessionId = session.id;
       await _saveChatSessions();
       notifyListeners();
-      
+
       return session;
     } catch (e) {
       debugPrint('Failed to create chat session: $e');
@@ -209,7 +214,7 @@ class ChatService extends ChangeNotifier {
           updatedAt: DateTime.now(),
         );
       }
-      
+
       await _saveChatSessions();
       notifyListeners();
       return true;
@@ -231,12 +236,12 @@ class ChatService extends ChangeNotifier {
 
       // Remove locally
       _chatSessions.removeWhere((s) => s.id == id);
-      
+
       if (_currentSessionId == id) {
         _currentSessionId = null;
         _messages = [];
       }
-      
+
       await _saveChatSessions();
       notifyListeners();
       return true;
@@ -266,7 +271,7 @@ class ChatService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final messagesJson = prefs.getString(AppConstants.chatMessagesKey);
-      
+
       if (messagesJson != null) {
         _messages = (json.decode(messagesJson) as List)
             .map((e) => ChatMessageModel.fromJson(e))
@@ -275,7 +280,8 @@ class ChatService extends ChangeNotifier {
         _messages = [
           ChatMessageModel(
             id: const Uuid().v4(),
-            content: 'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
+            content:
+                'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
             sender: ChatMessageSender.ai,
             timestamp: DateTime.now(),
           ),
@@ -339,16 +345,16 @@ class ChatService extends ChangeNotifier {
         : 'Offres d\'emploi : ' + jobs.take(5).map((j) => j.title).join(', ');
 
     final prompt = '''
-Vous êtes un assistant intelligent pour l'application GabonAI.
-Mémoire contextuelle :
-$memory
+      Vous êtes un assistant intelligent pour l'application GabonAI.
+      Mémoire contextuelle :
+      $memory
 
-Historique de la conversation :
-$history
+      Historique de la conversation :
+      $history
 
-User: $userMessage
-Assistant:
-''';
+      User: $userMessage
+      Assistant:
+      ''';
 
     // if API key wasn't set, skip network call
     if (!_openAiService.isConfigured) {
@@ -361,8 +367,8 @@ Assistant:
     } on QuotaExceededException catch (qe) {
       debugPrint('Quota exceeded: $qe');
       // return a polite message rather than failing silently
-      return 'Désolé, nous avons atteint la limite de quota OpenAI. ' 
-             'Veuillez vérifier votre plan ou réessayer plus tard.';
+      return 'Désolé, nous avons atteint la limite de quota OpenAI. '
+          'Veuillez vérifier votre plan ou réessayer plus tard.';
     } catch (e) {
       debugPrint('OpenAI error: $e');
       // fallback to local rules if API call fails
@@ -372,67 +378,82 @@ Assistant:
 
   /// Fallback logic that was previously used before OpenAI integration
   String _generateLocalResponse(String userMessage) {
-    final lowerMessage = userMessage.toLowerCase();
+    // final lowerMessage = userMessage.toLowerCase();
 
-    if (lowerMessage.contains('emploi') || lowerMessage.contains('travail') || lowerMessage.contains('job')) {
-      final jobs = _listingService.filterByCategory(ListingCategory.jobs);
-      if (jobs.isEmpty) {
-        return 'Désolé, il n\'y a pas d\'offres d\'emploi disponibles pour le moment.';
-      }
-      return 'J\'ai trouvé ${jobs.length} offre${jobs.length > 1 ? 's' : ''} d\'emploi:\n\n${_formatListings(jobs)}';
-    }
+    // if (lowerMessage.contains('emploi') ||
+    //     lowerMessage.contains('travail') ||
+    //     lowerMessage.contains('job')) {
+    //   final jobs = _listingService.filterByCategory(ListingCategory.jobs);
+    //   if (jobs.isEmpty) {
+    //     return 'Désolé, il n\'y a pas d\'offres d\'emploi disponibles pour le moment.';
+    //   }
+    //   return 'J\'ai trouvé ${jobs.length} offre${jobs.length > 1 ? 's' : ''} d\'emploi:\n\n${_formatListings(jobs)}';
+    // }
 
-    if (lowerMessage.contains('stage') || lowerMessage.contains('internship')) {
-      final internships = _listingService.filterByCategory(ListingCategory.internships);
-      if (internships.isEmpty) {
-        return 'Désolé, il n\'y a pas de stages disponibles pour le moment.';
-      }
-      return 'Voici ${internships.length} stage${internships.length > 1 ? 's' : ''} disponible${internships.length > 1 ? 's' : ''}:\n\n${_formatListings(internships)}';
-    }
+    // if (lowerMessage.contains('stage') || lowerMessage.contains('internship')) {
+    //   final internships =
+    //       _listingService.filterByCategory(ListingCategory.internships);
+    //   if (internships.isEmpty) {
+    //     return 'Désolé, il n\'y a pas de stages disponibles pour le moment.';
+    //   }
+    //   return 'Voici ${internships.length} stage${internships.length > 1 ? 's' : ''} disponible${internships.length > 1 ? 's' : ''}:\n\n${_formatListings(internships)}';
+    // }
 
-    if (lowerMessage.contains('logement') || lowerMessage.contains('appartement') || lowerMessage.contains('maison')) {
-      final housing = _listingService.filterByCategory(ListingCategory.housing);
-      if (housing.isEmpty) {
-        return 'Désolé, il n\'y a pas de logements disponibles pour le moment.';
-      }
-      return 'J\'ai trouvé ${housing.length} logement${housing.length > 1 ? 's' : ''}:\n\n${_formatListings(housing)}';
-    }
+    // if (lowerMessage.contains('logement') ||
+    //     lowerMessage.contains('appartement') ||
+    //     lowerMessage.contains('maison')) {
+    //   final housing = _listingService.filterByCategory(ListingCategory.housing);
+    //   if (housing.isEmpty) {
+    //     return 'Désolé, il n\'y a pas de logements disponibles pour le moment.';
+    //   }
+    //   return 'J\'ai trouvé ${housing.length} logement${housing.length > 1 ? 's' : ''}:\n\n${_formatListings(housing)}';
+    // }
 
-    if (lowerMessage.contains('service')) {
-      final services = _listingService.filterByCategory(ListingCategory.services);
-      if (services.isEmpty) {
-        return 'Désolé, il n\'y a pas de services disponibles pour le moment.';
-      }
-      return 'Voici ${services.length} service${services.length > 1 ? 's' : ''} disponible${services.length > 1 ? 's' : ''}:\n\n${_formatListings(services)}';
-    }
+    // if (lowerMessage.contains('service')) {
+    //   final services =
+    //       _listingService.filterByCategory(ListingCategory.services);
+    //   if (services.isEmpty) {
+    //     return 'Désolé, il n\'y a pas de services disponibles pour le moment.';
+    //   }
+    //   return 'Voici ${services.length} service${services.length > 1 ? 's' : ''} disponible${services.length > 1 ? 's' : ''}:\n\n${_formatListings(services)}';
+    // }
 
-    if (lowerMessage.contains('vente') || lowerMessage.contains('acheter') || lowerMessage.contains('achat')) {
-      final sales = _listingService.filterByCategory(ListingCategory.sales);
-      if (sales.isEmpty) {
-        return 'Désolé, il n\'y a pas d\'articles en vente pour le moment.';
-      }
-      return 'J\'ai trouvé ${sales.length} article${sales.length > 1 ? 's' : ''} en vente:\n\n${_formatListings(sales)}';
-    }
+    // if (lowerMessage.contains('vente') ||
+    //     lowerMessage.contains('acheter') ||
+    //     lowerMessage.contains('achat')) {
+    //   final sales = _listingService.filterByCategory(ListingCategory.sales);
+    //   if (sales.isEmpty) {
+    //     return 'Désolé, il n\'y a pas d\'articles en vente pour le moment.';
+    //   }
+    //   return 'J\'ai trouvé ${sales.length} article${sales.length > 1 ? 's' : ''} en vente:\n\n${_formatListings(sales)}';
+    // }
 
-    if (lowerMessage.contains('bonjour') || lowerMessage.contains('salut') || lowerMessage.contains('hello')) {
-      return 'Bonjour! Comment puis-je vous aider aujourd\'hui? Je peux vous aider à trouver des emplois, stages, logements, services ou articles en vente à Gabon.';
-    }
+    // if (lowerMessage.contains('bonjour') ||
+    //     lowerMessage.contains('salut') ||
+    //     lowerMessage.contains('hello')) {
+    //   return 'Bonjour! Comment puis-je vous aider aujourd\'hui? Je peux vous aider à trouver des emplois, stages, logements, services ou articles en vente à Gabon.';
+    // }
 
-    if (lowerMessage.contains('aide') || lowerMessage.contains('help') || lowerMessage.contains('comment')) {
-      return 'Je peux vous aider à trouver:\n• Emplois et opportunités de travail\n• Stages et formations\n• Logements (appartements, maisons)\n• Services (plomberie, électricité, etc.)\n• Articles en vente\n\nPosez-moi simplement une question sur ce que vous cherchez!';
-    }
+    // if (lowerMessage.contains('aide') ||
+    //     lowerMessage.contains('help') ||
+    //     lowerMessage.contains('comment')) {
+    //   return 'Je peux vous aider à trouver:\n• Emplois et opportunités de travail\n• Stages et formations\n• Logements (appartements, maisons)\n• Services (plomberie, électricité, etc.)\n• Articles en vente\n\nPosez-moi simplement une question sur ce que vous cherchez!';
+    // }
 
-    final allListings = _listingService.searchListings(userMessage);
-    if (allListings.isNotEmpty) {
-      return 'J\'ai trouvé ${allListings.length} résultat${allListings.length > 1 ? 's' : ''} correspondant à votre recherche:\n\n${_formatListings(allListings.take(5).toList())}';
-    }
+    // final allListings = _listingService.searchListings(userMessage);
+    // if (allListings.isNotEmpty) {
+    //   return 'J\'ai trouvé ${allListings.length} résultat${allListings.length > 1 ? 's' : ''} correspondant à votre recherche:\n\n${_formatListings(allListings.take(5).toList())}';
+    // }
 
-    return 'Je n\'ai pas trouvé de résultats pour votre recherche. Essayez de reformuler votre question ou demandez-moi de l\'aide pour voir ce que je peux faire.';
+    // return 'Je n\'ai pas trouvé de résultats pour votre recherche. Essayez de reformuler votre question ou demandez-moi de l\'aide pour voir ce que je peux faire.';
+  return 'Désolé, je n\'ai pas pu traiter votre demande. Veuillez réessayer ou poser une question différente.';
   }
 
   String _formatListings(List<ListingModel> listings) {
     return listings.take(3).map((listing) {
-      final priceStr = listing.price != null ? '${listing.price!.toStringAsFixed(0)} FCFA' : 'Prix non spécifié';
+      final priceStr = listing.price != null
+          ? '${listing.price!.toStringAsFixed(0)} FCFA'
+          : 'Prix non spécifié';
       return '${listing.category.emoji} ${listing.title}\n📍 ${listing.location}\n💰 $priceStr';
     }).join('\n\n');
   }
@@ -440,8 +461,20 @@ Assistant:
   /// Clear the current chat
   Future<void> clearChat() async {
     _messages.clear();
-    await _saveMessages();
+    await _clearChatMessages();
     await loadMessages();
+  }
+
+  // Clear  messages in SharedPreferences
+  Future<void> _clearChatMessages() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(AppConstants.chatMessagesKey);
+      _messages.clear();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Failed to clear chat messages: $e');
+    }
   }
 
   /// Save messages to SharedPreferences
@@ -457,4 +490,3 @@ Assistant:
     }
   }
 }
-

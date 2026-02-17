@@ -35,12 +35,10 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     _authService = AuthService();
     _listingService = ListingService();
-// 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
     // read key from dart-define (flutter run --dart-define=OPENAI_API_KEY=key)
-    // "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";
-    const openAiKey =
-        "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";
     // const openAiKey = String.fromEnvironment('OPENAI_API_KEY', defaultValue: '');
+    const openAiKey =
+        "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";
     if (openAiKey.isEmpty) {
       // you might want to throw or log in production
       debugPrint(
