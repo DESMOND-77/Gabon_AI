@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:gabonai/core/constants/app_constants.dart';
+import 'package:gabonai/presentation/screens/auth/logo.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gabonai/services/auth_service.dart';
@@ -59,32 +61,16 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 60),
-              Hero(
-                tag: 'appLogo',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: Container(
-                    height: 218,
-                    width: 208,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      border: Border.all(
-                          color: colorScheme.outline.withValues(alpha: 0.2)),
-                    ),
-                    child: Image.asset(AppAssets.appLogo, fit: BoxFit.fill),
-                  ),
-                ),
-              ),
+              buildLogo(context),
               const SizedBox(height: AppSpacing.md),
               Text(
-                'AI Agent Gabon',
+                AppConstants.appName,
                 style: context.textStyles.headlineLarge,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Votre assistant intelligent pour les opportunités au Gabon',
+                AppConstants.appDescription,
                 style: context.textStyles.bodyMedium
                     ?.withColor(colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
@@ -153,11 +139,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           'Pas encore de compte?',
-                          style: context.textStyles.bodyMedium,
+                          style: context.textStyles.bodySmall,
                         ),
                         TextButton(
                           onPressed: () => context.go('/register'),

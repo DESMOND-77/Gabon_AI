@@ -2,7 +2,7 @@ name: gabonai
 description: "Gabon AI Agent is a secure and intelligent chatbot designed to centralize local opportunities in Gabon, offering personalized interactions and a moderated platform for jobs, housing, and more, all while ensuring data sovereignty."
 publish_to: "none"
 version: 1.0.0
-
+ 
 environment:
   sdk: ^3.6.0
 

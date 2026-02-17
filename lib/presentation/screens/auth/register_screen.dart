@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gabonai/presentation/screens/auth/logo.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gabonai/services/auth_service.dart';
@@ -40,7 +41,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
       fullName: _fullNameController.text.trim(),
-      phoneNumber: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
+      phoneNumber: _phoneController.text.trim().isEmpty
+          ? null
+          : _phoneController.text.trim(),
     );
 
     if (mounted) {
@@ -74,27 +77,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Hero(
-                tag: 'appLogo',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    height: 72,
-                    width: 72,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-                    ),
-                    child: Image.asset(AppAssets.appLogo, fit: BoxFit.cover),
-                  ),
-                ),
-              ),
+              buildLogo(context),
               const SizedBox(height: AppSpacing.md),
-              Text('Créer un compte', style: context.textStyles.headlineLarge, textAlign: TextAlign.center),
+              Text('Créer un compte',
+                  style: context.textStyles.headlineLarge,
+                  textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Rejoignez la communauté Gabon AI',
-                style: context.textStyles.bodyMedium?.withColor(colorScheme.onSurfaceVariant),
+                style: context.textStyles.bodyMedium
+                    ?.withColor(colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -149,8 +141,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: 'Mot de passe',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          icon: Icon(_obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
                         ),
                       ),
                       obscureText: _obscurePassword,
@@ -171,8 +166,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: 'Confirmer le mot de passe',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                          icon: Icon(_obscureConfirmPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () => setState(() =>
+                              _obscureConfirmPassword =
+                                  !_obscureConfirmPassword),
                         ),
                       ),
                       obscureText: _obscureConfirmPassword,
@@ -188,12 +187,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: authService.isLoading ? null : _handleRegister,
+                        onPressed:
+                            authService.isLoading ? null : _handleRegister,
                         child: authService.isLoading
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Text('S\'inscrire'),
                       ),
@@ -202,7 +203,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Déjà un compte? ', style: context.textStyles.bodyMedium),
+                        Text('Déjà un compte? ',
+                            style: context.textStyles.bodySmall),
                         TextButton(
                           onPressed: () => context.go('/login'),
                           child: const Text('Se connecter'),
@@ -219,4 +221,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-

@@ -3,9 +3,10 @@
 
 class AppConstants {
   // App Info
-  static const String appName = 'AI Agent Gabon';
-  static const String appVersion = '1.0.0';
-  static const String appDescription = 'Your intelligent assistant for opportunities in Gabon';
+  // static const String appVersion = '1.0.0';
+  static const String appName = 'AGENT IA GABON';
+  static const String appDescription =
+      'Votre assistant intelligent pour les opportunités au Gabon';
 
   // Route Names
   static const String loginRoute = '/login';
@@ -23,7 +24,7 @@ class AppConstants {
   static const String listingsKey = 'listings';
   static const String chatMessagesKey = 'chat_messages';
   static const String themeKey = 'theme_mode';
-  
+
   // Cache Keys for Firebase integration
   static const String cachedCategories = 'cached_categories';
   static const String cachedChats = 'cached_chats';
@@ -47,4 +48,3 @@ class AppConstants {
   static const Duration mediumAnimation = Duration(milliseconds: 350);
   static const Duration longAnimation = Duration(milliseconds: 500);
 }
-
