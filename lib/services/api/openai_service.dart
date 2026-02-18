@@ -34,6 +34,7 @@ class OpenAiService {
       // deepseek/deepseek-r1-0528:free
       // google/gemma-3-27b-it:free
       // google/gemma-3-4b-it:free
+      // meta-llama/llama-3.3-70b-instruct:free
       Uri.parse("https://openrouter.ai/api/v1/chat/completions"),
       headers: {
         "Authorization":
@@ -41,7 +42,7 @@ class OpenAiService {
         "Content-Type": "application/json",
       },
       body: json.encode({
-        "model": "google/gemma-3-4b-it:free",
+        "model": "meta-llama/llama-3.3-70b-instruct:free",
         "messages": [
           {"role": "user", "content": prompt}
         ],

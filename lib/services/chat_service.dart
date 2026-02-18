@@ -83,12 +83,13 @@ class ChatService extends ChangeNotifier {
   final AuthService _authService;
   String? _currentSessionId;
   ChatService(this._listingService, this._openAiService, this._authService);
-  String? get currSessionId => _chatSessions.isNotEmpty
-      ? _chatSessions
-          .firstWhere((s) => s.userId == _authService.currentUser!.id,
-              orElse: () => _chatSessions.first)
-          .id
-      : null;
+  String? get currSessionId =>
+      _authService.currentUser != null && _chatSessions.isNotEmpty
+          ? _chatSessions
+              .firstWhere((s) => s.userId == _authService.currentUser!.id,
+                  orElse: () => _chatSessions.first)
+              .id
+          : null;
 
   List<ChatMessageModel> get messages => _messages;
   List<ChatSession> get chatSessions => _chatSessions;
@@ -111,9 +112,19 @@ class ChatService extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Try to fetch from Firebase
+      // Check if user is authenticated
+      final currentUserId = _authService.currentUser?.id;
+      if (currentUserId == null) {
+        debugPrint('User not authenticated');
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      // Try to fetch from Firebase (filtered by userId)
       try {
-        final firebaseSessions = await FirestoreService.getAllChats();
+        final firebaseSessions =
+            await FirestoreService.getChatsByUserId(currentUserId);
         if (firebaseSessions.isNotEmpty) {
           _chatSessions = firebaseSessions.map((data) {
             return ChatSession(
@@ -367,26 +378,26 @@ class ChatService extends ChangeNotifier {
     // Construction de la mémoire avec synonymes enrichis
     final jobsMemory = jobs.isEmpty
         ? '• Emplois/Travail/Postes/Boulot/Métier/Profession/Recrutement: Aucune offre en mémoire.'
-        : '• Emplois (💼) : ${jobs.take(3).map((j) => j.title).join(', ')}';
+        : '• Emplois (💼) :\n${jobs.take(10).map((j) => '  - ${j.title} |Lieu: ${j.location} | ${j.price != null ? "${j.price} FCFA" : "Salaire à négocier"} | Contact: ${j.contactInfo} | Par: ${j.creatorName}').join('\n')}';
 
     final internshipsMemory = internships.isEmpty
         ? '• Stages/Formations/Apprentissage/Alternance/Internship/Programme: Aucun stage en mémoire.'
-        : '• Stages (🎓) : ${internships.take(3).map((i) => i.title).join(', ')}';
+        : '• Stages (🎓) :\n${internships.take(10).map((i) => '  - ${i.title} | ${i.location} | ${i.description} | Contact: ${i.contactInfo} | Par: ${i.creatorName}').join('\n')}';
 
     final housingMemory = housing.isEmpty
         ? '• Logement/Appartement/Maison/Villa/Studio/Chambre/Location/Colocation/Hébergement: Aucun logement en mémoire.'
-        : '• Logement (🏠) : ${housing.take(3).map((h) => h.title).join(', ')}';
+        : '• Logement (🏠) :\n${housing.take(10).map((h) => '  - ${h.title} | ${h.location} | ${h.price != null ? "${h.price} FCFA" : "Prix à négocier"} | ${h.description} | Contact: ${h.contactInfo} | Par: ${h.creatorName}').join('\n')}';
 
     final servicesMemory = services.isEmpty
         ? '• Services/Réparation/Maintenance/Assistance/Dépannage/Aide/Prestation/Artisan: Aucun service en mémoire.'
-        : '• Services (🛠️) : ${services.take(3).map((s) => s.title).join(', ')}';
+        : '• Services (🛠️) :\n${services.take(10).map((s) => '  - ${s.title} | ${s.location} | ${s.description} | Contact: ${s.contactInfo} | Par: ${s.creatorName}').join('\n')}';
 
     final salesMemory = sales.isEmpty
         ? '• Ventes/Achat/Commerce/Produits/Articles/Biens/Matériel/Équipement/Occasion: Aucun article en mémoire.'
-        : '• Ventes (🛒) : ${sales.take(3).map((s) => s.title).join(', ')}';
+        : '• Ventes (🛒) :\n${sales.take(10).map((s) => '  - ${s.title} | ${s.location} | ${s.price != null ? "${s.price} FCFA" : "Prix à négocier"} | ${s.description} | Contact: ${s.contactInfo} | Par: ${s.creatorName}').join('\n')}';
 
     final memory =
-        '$jobsMemory\n$internshipsMemory\n$housingMemory\n$servicesMemory\n$salesMemory';
+        '$jobsMemory\n\n$internshipsMemory\n\n$housingMemory\n\n$servicesMemory\n\n$salesMemory';
 
     final prompt = '''
 Vous êtes un assistant intelligent pour l'application GabonAI, conçu pour aider les utilisateurs à trouver des opportunités, services et produits au Gabon.
@@ -405,7 +416,7 @@ $memory
 - Lorsque l’utilisateur pose une question ou fait une demande, associez ses mots à la catégorie correspondante pour exploiter au mieux la mémoire contextuelle.
 - Si plusieurs catégories sont évoquées, répondez de manière à couvrir toutes les possibilités pertinentes.
 - Adaptez le ton de la réponse au style de l’utilisateur (formel ou familier) et restez toujours utile et précis.
-
+- NB: sert toi uniquement des informations de la mémoire contextuelle fournie ci‑dessus pour répondre aux questions liées aux annonces. Ne mentionne pas d’autres informations qui ne sont pas présentes dans la mémoire.
 ### Historique de la conversation :
 $history
 
@@ -556,7 +567,13 @@ Assistant:
 
 // sync messages with Firebase (for current session)
   Future<void> _syncMessagesWithFirebase() async {
-    if (currentSessionCId == null) return;
+    if (currentSessionCId == null) {
+      await createChatSession(
+          userId: _authService.currentUser!.id,
+          title: 'Chat du ${DateTime.now().toLocal()}');
+      return;
+    }
+    
 
     try {
       final session = getChatSession(currentSessionCId!);

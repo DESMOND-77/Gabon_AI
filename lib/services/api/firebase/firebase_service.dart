@@ -104,6 +104,20 @@ class FirestoreService {
     }
   }
 
+  /// Get chats filtered by userId
+  static Future<List<Map<String, dynamic>>> getChatsByUserId(String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('chats')
+          .where('userId', isEqualTo: userId)
+          .get();
+      return snapshot.docs.map((doc) => {'Cid': doc.id, ...doc.data()}).toList();
+    } catch (e) {
+      debugPrint('Error getting chats by userId: $e');
+      rethrow;
+    }
+  }
+
   /// Update a chat by ID
   static Future<bool> updateChat(String id, Map<String, dynamic> data) async {
     try {
