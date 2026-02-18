@@ -26,7 +26,7 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('category').doc(id).get();
       if (!doc.exists) return null;
-      return {'id': doc.id, ...doc.data()!};
+      return {'Fid': doc.id, ...doc.data()!};
     } catch (e) {
       debugPrint('Error getting category: $e');
       rethrow;
@@ -86,7 +86,7 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('chats').doc(id).get();
       if (!doc.exists) return null;
-      return {'id': doc.id, ...doc.data()!};
+      return {'Cid': doc.id, ...doc.data()!};
     } catch (e) {
       debugPrint('Error getting chat: $e');
       rethrow;
@@ -97,7 +97,7 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllChats() async {
     try {
       final snapshot = await _firestore.collection('chats').get();
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+      return snapshot.docs.map((doc) => {'Cid': doc.id, ...doc.data()}).toList();
     } catch (e) {
       debugPrint('Error getting all chats: $e');
       rethrow;
@@ -145,7 +145,7 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('users').doc(id).get();
       if (!doc.exists) return null;
-      return {'id': doc.id, ...doc.data()!};
+      return {'Uid': doc.id, ...doc.data()!};
     } catch (e) {
       debugPrint('Error getting user: $e');
       rethrow;
@@ -156,7 +156,7 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllUsers() async {
     try {
       final snapshot = await _firestore.collection('users').get();
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+      return snapshot.docs.map((doc) => {'Uid': doc.id, ...doc.data()}).toList();
     } catch (e) {
       debugPrint('Error getting all users: $e');
       rethrow;
@@ -174,7 +174,7 @@ class FirestoreService {
 
       if (snapshot.docs.isEmpty) return null;
       final doc = snapshot.docs.first;
-      return {'id': doc.id, ...doc.data()};
+      return {'Uid': doc.id, ...doc.data()};
     } catch (e) {
       debugPrint('Error getting user by email: $e');
       rethrow;

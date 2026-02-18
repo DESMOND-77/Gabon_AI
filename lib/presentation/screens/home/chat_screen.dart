@@ -35,6 +35,9 @@ class _ChatScreenState extends State<ChatScreen> {
     _chatService.addListener(_onMessagesChanged);
     // ensure we scroll to bottom after first frame
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    Future.microtask(
+      () => Provider.of<ChatService>(context, listen: false).loadChatSessions(),
+    );
   }
 
   void _onMessagesChanged() {
