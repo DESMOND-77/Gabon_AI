@@ -89,21 +89,21 @@ class ChatService extends ChangeNotifier {
               orElse: () => _chatSessions.first)
           .id
       : null;
-  set currSessionId(String? sessionId) {
-    _currentSessionId = sessionId;
-    notifyListeners();
-  }
 
   List<ChatMessageModel> get messages => _messages;
   List<ChatSession> get chatSessions => _chatSessions;
   bool get isLoading => _isLoading;
-  
+
   String? get currentSessionId => _currentSessionId;
   String? get currentSessionCId => _currentSessionId != null
       ? _chatSessions.firstWhere((s) => s.id == _currentSessionId!).cId
       : null;
 
   // ==================== Chat Sessions (Firebase) ====================
+  void setSessionId() {
+    _currentSessionId = currSessionId;
+    notifyListeners();
+  }
 
   /// Load all chat sessions from cache first, then Firebase
   Future<void> loadChatSessions() async {
@@ -134,7 +134,7 @@ class ChatService extends ChangeNotifier {
             );
           }).toList();
           await _saveChatSessions();
-          currSessionId(currSessionId);
+          setSessionId();
         }
       } catch (e) {
         debugPrint('Failed to fetch chat sessions from Firebase: $e');
@@ -147,6 +147,7 @@ class ChatService extends ChangeNotifier {
               .map((e) => ChatSession.fromJson(e))
               .toList();
         }
+        setSessionId();
       }
     } catch (e) {
       debugPrint('Failed to load chat sessions: $e');
@@ -162,7 +163,7 @@ class ChatService extends ChangeNotifier {
     try {
       final now = DateTime.now();
       final session = ChatSession(
-        cId: '', // Will be set by Firebase,
+        cId: '', // Will be set by Firebase (returned from Firestore)
         id: const Uuid().v4(),
         userId: userId,
         title: title,
@@ -355,15 +356,39 @@ class ChatService extends ChangeNotifier {
       return '$role: ${m.content}';
     }).join('\n');
 
-    // simple memory from listings (could be enhanced)
+    // Build comprehensive memory from all listing categories
     final jobs = _listingService.filterByCategory(ListingCategory.jobs);
-    final memory = jobs.isEmpty
-        ? 'Aucune offre d\'emploi en mémoire.'
-        : 'Offres d\'emploi : ${jobs.take(5).map((j) => j.title).join(', ')}';
+    final internships = _listingService.filterByCategory(ListingCategory.internships);
+    final housing = _listingService.filterByCategory(ListingCategory.housing);
+    final services = _listingService.filterByCategory(ListingCategory.services);
+    final sales = _listingService.filterByCategory(ListingCategory.sales);
+
+    final jobsMemory = jobs.isEmpty
+        ? '• Emplois/Travail/Postes: Aucune offre en mémoire.'
+        : '• Emplois/Travail (💼): ${jobs.take(3).map((j) => j.title).join(', ')}';
+
+    final internshipsMemory = internships.isEmpty
+        ? '• Stages/Formations/Apprentissage: Aucun stage en mémoire.'
+        : '• Stages/Formations (🎓): ${internships.take(3).map((i) => i.title).join(', ')}';
+
+    final housingMemory = housing.isEmpty
+        ? '• Logement/Appartement/Maison/Location: Aucun logement en mémoire.'
+        : '• Logement/Appartement/Maison (🏠): ${housing.take(3).map((h) => h.title).join(', ')}';
+
+    final servicesMemory = services.isEmpty
+        ? '• Services/Réparation/Maintenance/Assistance: Aucun service en mémoire.'
+        : '• Services/Réparation/Maintenance (🛠️): ${services.take(3).map((s) => s.title).join(', ')}';
+
+    final salesMemory = sales.isEmpty
+        ? '• Ventes/Achat/Commerce/Produits: Aucun article en mémoire.'
+        : '• Ventes/Achat/Commerce (🛒): ${sales.take(3).map((s) => s.title).join(', ')}';
+
+    final memory = '$jobsMemory\n$internshipsMemory\n$housingMemory\n$servicesMemory\n$salesMemory';
 
     final prompt = '''
-      Vous êtes un assistant intelligent pour l'application GabonAI.
-      Mémoire contextuelle :
+      Vous êtes un assistant intelligent pour l'application GabonAI qui aide les utilisateurs à trouver des opportunités, services et produits au Gabon.
+      
+      Mémoire contextuelle disponible :
       $memory
 
       Historique de la conversation :
@@ -480,9 +505,9 @@ class ChatService extends ChangeNotifier {
     _messages.clear();
     await _clearChatMessages();
     await loadMessages();
-    await createChatSession(
-        userId: _authService.currentUser!.id,
-        title: 'Chat du ${DateTime.now().toLocal()}');
+    // await createChatSession(
+    //     userId: _authService.currentUser!.id,
+    //     title: 'Chat du ${DateTime.now().toLocal()}');
   }
 
   // Clear  messages in SharedPreferences
