@@ -358,45 +358,63 @@ class ChatService extends ChangeNotifier {
 
     // Build comprehensive memory from all listing categories
     final jobs = _listingService.filterByCategory(ListingCategory.jobs);
-    final internships = _listingService.filterByCategory(ListingCategory.internships);
+    final internships =
+        _listingService.filterByCategory(ListingCategory.internships);
     final housing = _listingService.filterByCategory(ListingCategory.housing);
     final services = _listingService.filterByCategory(ListingCategory.services);
     final sales = _listingService.filterByCategory(ListingCategory.sales);
 
+    // Construction de la mémoire avec synonymes enrichis
     final jobsMemory = jobs.isEmpty
-        ? '• Emplois/Travail/Postes: Aucune offre en mémoire.'
-        : '• Emplois/Travail (💼): ${jobs.take(3).map((j) => j.title).join(', ')}';
+        ? '• Emplois/Travail/Postes/Boulot/Métier/Profession/Recrutement: Aucune offre en mémoire.'
+        : '• Emplois (💼) : ${jobs.take(3).map((j) => j.title).join(', ')}';
 
     final internshipsMemory = internships.isEmpty
-        ? '• Stages/Formations/Apprentissage: Aucun stage en mémoire.'
-        : '• Stages/Formations (🎓): ${internships.take(3).map((i) => i.title).join(', ')}';
+        ? '• Stages/Formations/Apprentissage/Alternance/Internship/Programme: Aucun stage en mémoire.'
+        : '• Stages (🎓) : ${internships.take(3).map((i) => i.title).join(', ')}';
 
     final housingMemory = housing.isEmpty
-        ? '• Logement/Appartement/Maison/Location: Aucun logement en mémoire.'
-        : '• Logement/Appartement/Maison (🏠): ${housing.take(3).map((h) => h.title).join(', ')}';
+        ? '• Logement/Appartement/Maison/Villa/Studio/Chambre/Location/Colocation/Hébergement: Aucun logement en mémoire.'
+        : '• Logement (🏠) : ${housing.take(3).map((h) => h.title).join(', ')}';
 
     final servicesMemory = services.isEmpty
-        ? '• Services/Réparation/Maintenance/Assistance: Aucun service en mémoire.'
-        : '• Services/Réparation/Maintenance (🛠️): ${services.take(3).map((s) => s.title).join(', ')}';
+        ? '• Services/Réparation/Maintenance/Assistance/Dépannage/Aide/Prestation/Artisan: Aucun service en mémoire.'
+        : '• Services (🛠️) : ${services.take(3).map((s) => s.title).join(', ')}';
 
     final salesMemory = sales.isEmpty
-        ? '• Ventes/Achat/Commerce/Produits: Aucun article en mémoire.'
-        : '• Ventes/Achat/Commerce (🛒): ${sales.take(3).map((s) => s.title).join(', ')}';
+        ? '• Ventes/Achat/Commerce/Produits/Articles/Biens/Matériel/Équipement/Occasion: Aucun article en mémoire.'
+        : '• Ventes (🛒) : ${sales.take(3).map((s) => s.title).join(', ')}';
 
-    final memory = '$jobsMemory\n$internshipsMemory\n$housingMemory\n$servicesMemory\n$salesMemory';
+    final memory =
+        '$jobsMemory\n$internshipsMemory\n$housingMemory\n$servicesMemory\n$salesMemory';
 
     final prompt = '''
-      Vous êtes un assistant intelligent pour l'application GabonAI qui aide les utilisateurs à trouver des opportunités, services et produits au Gabon.
-      
-      Mémoire contextuelle disponible :
-      $memory
+Vous êtes un assistant intelligent pour l'application GabonAI, conçu pour aider les utilisateurs à trouver des opportunités, services et produits au Gabon.
 
-      Historique de la conversation :
-      $history
+### Mémoire contextuelle (dernières annonces disponibles) :
+$memory
 
-      User: $userMessage
-      Assistant:
-      ''';
+### Directives pour l’interprétation des requêtes :
+- Les utilisateurs peuvent utiliser de nombreux synonymes pour désigner les catégories ci‑dessus. Voici une liste non exhaustive des termes à reconnaître :
+  * **Emplois** : emploi, travail, job, boulot, poste, métier, profession, recrutement, offre d’emploi, carrière, opportunité professionnelle.
+  * **Stages** : stage, formation, apprentissage, alternance, internship, programme de formation, stage pratique.
+  * **Logement** : logement, appartement, maison, villa, studio, chambre, location, colocation, hébergement, à louer, Airbnb, court/long terme.
+  * **Services** : service, réparation, maintenance, assistance, dépannage, aide, prestation, artisan, professionnel, service à la personne, nettoyage, jardinage, cours, coaching.
+  * **Ventes** : vente, achat, commerce, produit, article, bien, occasion, neuf, matériel, équipement, shopping, petite annonce, marché.
+
+- Lorsque l’utilisateur pose une question ou fait une demande, associez ses mots à la catégorie correspondante pour exploiter au mieux la mémoire contextuelle.
+- Si plusieurs catégories sont évoquées, répondez de manière à couvrir toutes les possibilités pertinentes.
+- Adaptez le ton de la réponse au style de l’utilisateur (formel ou familier) et restez toujours utile et précis.
+
+### Historique de la conversation :
+$history
+
+### Nouveau message de l’utilisateur :
+User: $userMessage
+
+### Votre réponse (en tant qu’assistant) :
+Assistant:
+''';
 
     // if API key wasn't set, skip network call
     if (!_openAiService.isConfigured) {
