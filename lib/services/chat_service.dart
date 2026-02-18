@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:gabonai/services/auth_service.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:gabonai/data/models/chat_message_model.dart';
@@ -30,7 +32,7 @@ class ChatSession {
   });
 
   Map<String, dynamic> toJson() => {
-    'cId': cId,
+        'cId': cId,
         'id': id,
         'userId': userId,
         'title': title,
@@ -78,14 +80,28 @@ class ChatService extends ChangeNotifier {
   bool _isLoading = false;
   final ListingService _listingService;
   final OpenAiService _openAiService;
+  final AuthService _authService;
   String? _currentSessionId;
-
-  ChatService(this._listingService, this._openAiService);
+  ChatService(this._listingService, this._openAiService, this._authService);
+  String? get currSessionId => _chatSessions.isNotEmpty
+      ? _chatSessions
+          .firstWhere((s) => s.userId == _authService.currentUser!.id,
+              orElse: () => _chatSessions.first)
+          .id
+      : null;
+  set currSessionId(String? sessionId) {
+    _currentSessionId = sessionId;
+    notifyListeners();
+  }
 
   List<ChatMessageModel> get messages => _messages;
   List<ChatSession> get chatSessions => _chatSessions;
   bool get isLoading => _isLoading;
+  
   String? get currentSessionId => _currentSessionId;
+  String? get currentSessionCId => _currentSessionId != null
+      ? _chatSessions.firstWhere((s) => s.id == _currentSessionId!).cId
+      : null;
 
   // ==================== Chat Sessions (Firebase) ====================
 
@@ -118,6 +134,7 @@ class ChatService extends ChangeNotifier {
             );
           }).toList();
           await _saveChatSessions();
+          currSessionId(currSessionId);
         }
       } catch (e) {
         debugPrint('Failed to fetch chat sessions from Firebase: $e');
@@ -164,7 +181,8 @@ class ChatService extends ChangeNotifier {
       // Save locally
       _chatSessions.add(session);
       _currentSessionId = session.id;
-      await _saveChatSessions();
+      // await _saveChatSessions();
+      await loadChatSessions();
       notifyListeners();
 
       return session;
@@ -175,19 +193,19 @@ class ChatService extends ChangeNotifier {
   }
 
   /// Get a chat session by ID
-  ChatSession? getChatSession(String id) {
+  ChatSession? getChatSession(String cId) {
     try {
-      return _chatSessions.firstWhere((s) => s.id == id);
+      return _chatSessions.firstWhere((s) => s.cId == cId);
     } catch (e) {
       return null;
     }
   }
 
   /// Select a chat session
-  void selectChatSession(String? sessionId) {
-    _currentSessionId = sessionId;
-    if (sessionId != null) {
-      final session = getChatSession(sessionId);
+  void selectChatSession(String? sessionCid) {
+    _currentSessionId = sessionCid;
+    if (sessionCid != null) {
+      final session = getChatSession(sessionCid);
       if (session != null) {
         _messages = List.from(session.messages);
       }
@@ -196,17 +214,17 @@ class ChatService extends ChangeNotifier {
   }
 
   /// Update a chat session
-  Future<bool> updateChatSession(String id, Map<String, dynamic> data) async {
+  Future<bool> updateChatSession(String cId, Map<String, dynamic> data) async {
     try {
       // Update in Firebase
       try {
-        await FirestoreService.updateChat(id, data);
+        await FirestoreService.updateChat(cId, data);
       } catch (e) {
         debugPrint('Failed to update chat in Firebase: $e');
       }
 
       // Update locally
-      final index = _chatSessions.indexWhere((s) => s.id == id);
+      final index = _chatSessions.indexWhere((s) => s.cId == cId);
       if (index != -1) {
         _chatSessions[index] = _chatSessions[index].copyWith(
           title: data['title'] as String?,
@@ -224,19 +242,19 @@ class ChatService extends ChangeNotifier {
   }
 
   /// Delete a chat session
-  Future<bool> deleteChatSession(String id) async {
+  Future<bool> deleteChatSession(String cId) async {
     try {
       // Delete from Firebase
       try {
-        await FirestoreService.deleteChat(id);
+        await FirestoreService.deleteChat(cId);
       } catch (e) {
         debugPrint('Failed to delete chat from Firebase: $e');
       }
 
       // Remove locally
-      _chatSessions.removeWhere((s) => s.id == id);
+      _chatSessions.removeWhere((s) => s.cId == cId);
 
-      if (_currentSessionId == id) {
+      if (_currentSessionId == cId) {
         _currentSessionId = null;
         _messages = [];
       }
@@ -278,7 +296,6 @@ class ChatService extends ChangeNotifier {
       } else {
         _messages = [
           ChatMessageModel(
-            cId: "", // Will be set by Firebase,
             id: const Uuid().v4(),
             content:
                 'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
@@ -298,7 +315,6 @@ class ChatService extends ChangeNotifier {
   Future<void> sendMessage(String content) async {
     try {
       final userMessage = ChatMessageModel(
-        cId: "", // Will be set by Firebase,
         id: const Uuid().v4(),
         content: content,
         sender: ChatMessageSender.user,
@@ -315,7 +331,6 @@ class ChatService extends ChangeNotifier {
       // call OpenAI (with conversation history + memory)
       final aiResponse = await _generateAIResponse(content);
       final aiMessage = ChatMessageModel(
-        cId: "", // Will be set by Firebase,
         id: const Uuid().v4(),
         content: aiResponse,
         sender: ChatMessageSender.ai,
@@ -465,7 +480,9 @@ class ChatService extends ChangeNotifier {
     _messages.clear();
     await _clearChatMessages();
     await loadMessages();
-    await createChatSession();
+    await createChatSession(
+        userId: _authService.currentUser!.id,
+        title: 'Chat du ${DateTime.now().toLocal()}');
   }
 
   // Clear  messages in SharedPreferences
@@ -493,20 +510,23 @@ class ChatService extends ChangeNotifier {
       debugPrint('Failed to save messages: $e');
     }
   }
+
 // sync messages with Firebase (for current session)
   Future<void> _syncMessagesWithFirebase() async {
-    if (_currentSessionId == null) return;
+    if (currentSessionCId == null) return;
 
     try {
-      final session = getChatSession(_currentSessionId!);
+      final session = getChatSession(currentSessionCId!);
       if (session != null) {
         final updatedSession = session.copyWith(messages: _messages);
-        await FirestoreService.updateChat(_currentSessionId!, updatedSession.toJson());
+        await FirestoreService.updateChat(
+            currentSessionCId!, updatedSession.toJson());
       }
     } catch (e) {
       debugPrint('Failed to sync messages with Firebase: $e');
     }
   }
+
   /// Edit an existing message by id. Returns true if successful.
   Future<bool> editMessage(String id, String newContent) async {
     try {
@@ -515,7 +535,6 @@ class ChatService extends ChangeNotifier {
 
       final old = _messages[index];
       _messages[index] = ChatMessageModel(
-        cId: old.cId,
         id: old.id,
         content: newContent,
         sender: old.sender,

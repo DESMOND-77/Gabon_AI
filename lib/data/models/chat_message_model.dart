@@ -1,12 +1,10 @@
 class ChatMessageModel {
-   final String cId;
   final String id;
   final String content;
   final ChatMessageSender sender;
   final DateTime timestamp;
 
   ChatMessageModel({
-    required this.cId,
     required this.id,
     required this.content,
     required this.sender,
@@ -22,7 +20,7 @@ class ChatMessageModel {
   };
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) => ChatMessageModel(
-    cId: json['Cid'] as String,
+    
     id: json['id'] as String,
     content: json['content'] as String,
     sender: ChatMessageSender.values.firstWhere(

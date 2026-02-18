@@ -45,7 +45,7 @@ class _MyAppState extends State<MyApp> {
           '⚠️ OpenAI API key not provided. AI responses will fallback to local rules.');
     }
     _openAiService = OpenAiService(apiKey: openAiKey);
-    _chatService = ChatService(_listingService, _openAiService);
+    _chatService = ChatService(_listingService, _openAiService, _authService);
 
     _initializeApp();
   }
