@@ -151,16 +151,7 @@ class ChatService extends ChangeNotifier {
         title: title,
         createdAt: now,
         updatedAt: now,
-        messages: [
-          ChatMessageModel(
-            cId: '', // Will be set by Firebase,
-            id: const Uuid().v4(),
-            content:
-                'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
-            sender: ChatMessageSender.ai,
-            timestamp: now,
-          ),
-        ],
+        messages: _messages,
       );
 
       // Save to Firebase
@@ -474,6 +465,7 @@ class ChatService extends ChangeNotifier {
     _messages.clear();
     await _clearChatMessages();
     await loadMessages();
+    await createChatSession();
   }
 
   // Clear  messages in SharedPreferences

@@ -32,16 +32,13 @@ service cloud.firestore {
       allow read: if isAuth();
       
       // Allow creating new chats
-      allow create: if isAuth() && 
-                       request.resource.data.userId == request.auth.uid;
+      allow create: if isAuth() 
       
       // Allow updating own chats
-      allow update: if isAuth() && 
-                       resource.data.userId == request.auth.uid;
+      allow update: if isAuth() 
       
       // Allow deleting own chats
-      allow delete: if isAuth() && 
-                       resource.data.userId == request.auth.uid;
+      allow delete: if isAuth() 
     }
 
     // ==================== CATEGORY COLLECTION ====================
