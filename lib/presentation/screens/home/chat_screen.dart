@@ -38,6 +38,9 @@ class _ChatScreenState extends State<ChatScreen> {
     Future.microtask(
       () => Provider.of<ChatService>(context, listen: false).loadChatSessions(),
     );
+    Future.microtask(
+      () => Provider.of<ChatService>(context, listen: false).loadMessages(),
+    );
   }
 
   void _onMessagesChanged() {

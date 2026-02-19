@@ -80,8 +80,9 @@ class ChatService extends ChangeNotifier {
   final ListingService _listingService;
   final OpenAiService _openAiService;
   final AuthService _authService;
-  String? _currentSessionId;
   ChatService(this._listingService, this._openAiService, this._authService);
+
+  String? _currentSessionId;
   String? get currSessionId =>
       _authService.currentUser != null && _chatSessions.isNotEmpty
           ? _chatSessions
@@ -146,6 +147,10 @@ class ChatService extends ChangeNotifier {
           await _saveChatSessions();
           setSessionId();
           loadMessages();
+        }else{
+          createChatSession(
+          userId: _authService.currentUser?.id,
+          title: 'Chat du ${DateTime.now().toLocal()}');
         }
       } catch (e) {
         debugPrint('Failed to fetch chat sessions from Firebase: $e');
@@ -157,9 +162,9 @@ class ChatService extends ChangeNotifier {
           _chatSessions = (json.decode(sessionsJson) as List)
               .map((e) => ChatSession.fromJson(e))
               .toList();
-        }
         setSessionId();
         loadMessages();
+        }
       }
     } catch (e) {
       debugPrint('Failed to load chat sessions: $e');
@@ -181,7 +186,14 @@ class ChatService extends ChangeNotifier {
         title: title,
         createdAt: now,
         updatedAt: now,
-        messages: _messages,
+        messages: [
+          ChatMessageModel(
+            id: const Uuid().v4(),
+            content: 'Bonjour! Je suis votre assistant IA . Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
+            sender: ChatMessageSender.ai,
+            timestamp: now,
+          ),
+        ],
       );
 
       // Save to Firebase
@@ -194,9 +206,8 @@ class ChatService extends ChangeNotifier {
       // Save locally
       _chatSessions.add(session);
       _currentSessionId = session.id;
-      // await _saveChatSessions();
-      await loadChatSessions();
       notifyListeners();
+      await loadChatSessions();
 
       return session;
     } catch (e) {
@@ -272,7 +283,7 @@ class ChatService extends ChangeNotifier {
         _messages = [];
       }
 
-      await _saveChatSessions();
+      loadChatSessions();
       notifyListeners();
       return true;
     } catch (e) {
@@ -417,7 +428,7 @@ $memory
 - Lorsque l’utilisateur pose une question ou fait une demande, associez ses mots à la catégorie correspondante pour exploiter au mieux la mémoire contextuelle.
 - Si plusieurs catégories sont évoquées, répondez de manière à couvrir toutes les possibilités pertinentes.
 - Adaptez le ton de la réponse au style de l’utilisateur (formel ou familier) et restez toujours utile et précis.
-- NB: sert toi uniquement des informations de la mémoire contextuelle fournie ci‑dessus pour répondre aux questions liées aux annonces. Ne mentionne pas d’autres informations qui ne sont pas présentes dans la mémoire.
+- NB: sert toi uniquement des informations de la mémoire contextuelle fournie ci‑dessus pour répondre aux questions liées aux annonces. Ne mentionne pas d’autres informations qui ne sont pas présentes dans la mémoire. Repond selon la langue de la requete de l'utilisateur.
 ### Historique de la conversation :
 $history
 
@@ -534,10 +545,7 @@ Assistant:
   Future<void> clearChat() async {
     _messages.clear();
     await _clearChatMessages();
-    await loadMessages();
-    // await createChatSession(
-    //     userId: _authService.currentUser!.id,
-    //     title: 'Chat du ${DateTime.now().toLocal()}');
+    deleteChatSession(currentSessionCId!);
   }
 
   // Clear  messages in SharedPreferences
@@ -545,7 +553,7 @@ Assistant:
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(AppConstants.chatMessagesKey);
-      _messages.clear();
+      await prefs.remove(AppConstants.cachedChats);
       notifyListeners();
     } catch (e) {
       debugPrint('Failed to clear chat messages: $e');

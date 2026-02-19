@@ -38,7 +38,7 @@ class _MyAppState extends State<MyApp> {
     // read key from dart-define (flutter run --dart-define=OPENAI_API_KEY=key)
     // const openAiKey = String.fromEnvironment('OPENAI_API_KEY', defaultValue: '');
     const openAiKey =
-        "";
+        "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";
     if (openAiKey.isEmpty) {
       
       debugPrint(

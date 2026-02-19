@@ -24,7 +24,7 @@ class OpenAiService {
   Future<String> generateResponse(String prompt) async {
     final String apiKey;
     final String baseUrl;
-// Example for OpenRouter's official API (requires a compatible model and endpoint):
+    // Example for OpenRouter's official API (requires a compatible model and endpoint):
     // baseUrl = "https://openrouter.ai/api/v1/chat/completions";
     // apiKey =
     //     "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";
@@ -46,16 +46,34 @@ class OpenAiService {
     //     ],
     //   }),
     // );
-    // Example for OpenAI's official API (requires a compatible model and endpoint):
-    baseUrl = "https://api.openai.com/v1/responses";
-    apiKey ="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";
-    // gpt-4o-mini-2024-07-18
-    final payload = {
-      'model': 'gpt-4o-mini-2024-07-18',
-      'prompt': prompt,
-      'temperature': 0.7,
-    };
 
+    // Example for OpenAI's official API (requires a compatible model and endpoint):
+    // baseUrl = "https://api.openai.com/v1/responses";
+    // apiKey =
+    //     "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";
+    // final payload = {
+    //   'model': 'gpt-4o-mini-2024-07-18',
+    //   'input': prompt,
+    //   'temperature': 0.7,
+    // };
+    // final res = await http.post(
+    //   Uri.parse(baseUrl),
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'Authorization': 'Bearer $fapiKey',
+    //   },
+    //   body: json.encode(payload),
+    // );
+
+    // Example for huggingface's official API (requires a compatible model and endpoint):
+    baseUrl = "https://router.huggingface.co/v1/chat/completions";
+    apiKey = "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";
+    final payload = {
+      "model": "openai/gpt-oss-120b:groq",
+      "messages": [
+        {"role": "user", "content": prompt}
+      ],
+    };
     final res = await http.post(
       Uri.parse(baseUrl),
       headers: {
