@@ -235,12 +235,12 @@ class _MessageBubble extends StatelessWidget {
         children: [
           if (!isUser) ...[
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.smart_toy, size: 18, color: colorScheme.onPrimaryContainer),
+              child: Icon(Icons.smart_toy, size: 14, color: colorScheme.onPrimaryContainer),
             ),
             const SizedBox(width: 8),
           ],
@@ -365,7 +365,7 @@ class _MessageBubble extends StatelessWidget {
           if (isUser) ...[
             const SizedBox(width: 8),
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(5),
               decoration: BoxDecoration(
                 color: colorScheme.primary.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
@@ -404,7 +404,7 @@ class _MessageContent extends StatelessWidget {
           text: code,
           style: baseStyle.copyWith(
             fontFamily: 'monospace',
-            backgroundColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.2),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(25),
           ),
         ));
       } else if (matchText.startsWith('`') && matchText.endsWith('`')) {
@@ -413,7 +413,7 @@ class _MessageContent extends StatelessWidget {
           text: code,
           style: baseStyle.copyWith(
             fontFamily: 'monospace',
-            backgroundColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.12),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(25),
           ),
         ));
       } else if (matchText.startsWith('**') && matchText.endsWith('**')) {
@@ -431,7 +431,7 @@ class _MessageContent extends StatelessWidget {
           text: ' $inner ',
           style: baseStyle.copyWith(
             fontFamily: 'monospace',
-            backgroundColor: Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.12),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(25),
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ));

@@ -1,4 +1,5 @@
 class UserModel {
+  final String uId;
   final String id;
   final String email;
   final String fullName;
@@ -8,6 +9,7 @@ class UserModel {
   final DateTime updatedAt;
 
   UserModel({
+    required this.uId,
     required this.id,
     required this.email,
     required this.fullName,
@@ -18,6 +20,7 @@ class UserModel {
   });
 
   Map<String, dynamic> toJson() => {
+    'uId': uId,
     'id': id,
     'email': email,
     'fullName': fullName,
@@ -28,6 +31,7 @@ class UserModel {
   };
 
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
+    uId: json['Uid'] as String,
     id: json['id'] as String,
     email: json['email'] as String,
     fullName: json['fullName'] as String,
@@ -41,6 +45,7 @@ class UserModel {
   );
 
   UserModel copyWith({
+    String? uId,
     String? id,
     String? email,
     String? fullName,
@@ -49,6 +54,7 @@ class UserModel {
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => UserModel(
+    uId: uId ?? this.uId,
     id: id ?? this.id,
     email: email ?? this.email,
     fullName: fullName ?? this.fullName,

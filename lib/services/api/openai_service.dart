@@ -17,39 +17,52 @@ class QuotaExceededException implements Exception {
 }
 
 class OpenAiService {
-  final String _apiKey;
-  final String _baseUrl;
-
   /// Whether a non-empty API key was provided.
-  bool get isConfigured => _apiKey.isNotEmpty;
-  OpenAiService(
-      {required String apiKey,
-      String baseUrl = 'https://openrouter.ai/api/v1/chat/completions'})
-      : _apiKey = apiKey,
-        _baseUrl = baseUrl;
+  // bool get isConfigured => _apiKey.isNotEmpty;
+  OpenAiService();
 
   Future<String> generateResponse(String prompt) async {
+    final String apiKey;
+    final String baseUrl;
+// Example for OpenRouter's official API (requires a compatible model and endpoint):
+    // baseUrl = "https://openrouter.ai/api/v1/chat/completions";
+    // apiKey =
+    //     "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";
+    // final res = await http.post(
+    //   // qwen/qwen3-next-80b-a3b-instruct:free
+    //   // deepseek/deepseek-r1-0528:free
+    //   // google/gemma-3-27b-it:free
+    //   // google/gemma-3-4b-it:free
+    //   // meta-llama/llama-3.3-70b-instruct:free
+    //   Uri.parse(baseUrl),
+    //   headers: {
+    //     "Authorization": "Bearer $apiKey",
+    //     "Content-Type": "application/json",
+    //   },
+    //   body: json.encode({
+    //     "model": "meta-llama/llama-3.3-70b-instruct:free",
+    //     "messages": [
+    //       {"role": "user", "content": prompt}
+    //     ],
+    //   }),
+    // );
+    // Example for OpenAI's official API (requires a compatible model and endpoint):
+    baseUrl = "https://api.openai.com/v1/responses";
+    apiKey ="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";
+    // gpt-4o-mini-2024-07-18
+    final payload = {
+      'model': 'gpt-4o-mini-2024-07-18',
+      'prompt': prompt,
+      'temperature': 0.7,
+    };
+
     final res = await http.post(
-      // qwen/qwen3-next-80b-a3b-instruct:free
-      // deepseek/deepseek-r1-0528:free
-      // google/gemma-3-27b-it:free
-      // google/gemma-3-4b-it:free
-      // meta-llama/llama-3.3-70b-instruct:free
-      Uri.parse("https://openrouter.ai/api/v1/chat/completions"),
+      Uri.parse(baseUrl),
       headers: {
-        "Authorization":
-            "Bearer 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",
-        "Content-Type": "application/json",
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $apiKey',
       },
-      body: json.encode({
-        "model": "meta-llama/llama-3.3-70b-instruct:free",
-        "messages": [
-          {"role": "user", "content": prompt}
-        ],
-        // "reasoning": {"enabled": true},
-        // "max_tokens": 500,
-        // "temperature": 0.7,
-      }),
+      body: json.encode(payload),
     );
 
     if (res.statusCode != 200) {
@@ -57,9 +70,9 @@ class OpenAiService {
       if (res.statusCode == 429 ||
           res.body.contains('insufficient_quota') ||
           res.body.contains('quota')) {
-        throw QuotaExceededException('OpenAI quota exceeded or limit reached.');
+        throw QuotaExceededException('quota exceeded or limit reached.');
       }
-      throw Exception('OpenAI API error: ${res.statusCode} ${res.body}');
+      throw Exception('AI API error: ${res.statusCode} ${res.body}');
     }
 
     final decoded = json.decode(res.body);

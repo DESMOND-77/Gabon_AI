@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:gabonai/services/auth_service.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:gabonai/data/models/chat_message_model.dart';
@@ -146,6 +145,7 @@ class ChatService extends ChangeNotifier {
           }).toList();
           await _saveChatSessions();
           setSessionId();
+          loadMessages();
         }
       } catch (e) {
         debugPrint('Failed to fetch chat sessions from Firebase: $e');
@@ -159,6 +159,7 @@ class ChatService extends ChangeNotifier {
               .toList();
         }
         setSessionId();
+        loadMessages();
       }
     } catch (e) {
       debugPrint('Failed to load chat sessions: $e');
@@ -306,15 +307,15 @@ class ChatService extends ChangeNotifier {
             .map((e) => ChatMessageModel.fromJson(e))
             .toList();
       } else {
-        _messages = [
-          ChatMessageModel(
-            id: const Uuid().v4(),
-            content:
-                'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
-            sender: ChatMessageSender.ai,
-            timestamp: DateTime.now(),
-          ),
-        ];
+        _messages = _chatSessions.first.messages;
+        // ChatMessageModel(
+        //   id: const Uuid().v4(),
+        //   content:
+        //       'Bonjour! Je suis votre assistant IA pour Gabon. Comment puis-je vous aider aujourd\'hui? Vous pouvez me poser des questions sur les emplois, stages, logements, services ou ventes disponibles.',
+        //   sender: ChatMessageSender.ai,
+        //   timestamp: DateTime.now(),
+        // ),
+
         await _saveMessages();
       }
       notifyListeners();
@@ -428,9 +429,9 @@ Assistant:
 ''';
 
     // if API key wasn't set, skip network call
-    if (!_openAiService.isConfigured) {
-      return _generateLocalResponse(userMessage);
-    }
+    // if (!_openAiService.isConfigured) {
+    //   return _generateLocalResponse(userMessage);
+    // }
 
     try {
       final response = await _openAiService.generateResponse(prompt);
@@ -438,7 +439,7 @@ Assistant:
     } on QuotaExceededException catch (qe) {
       debugPrint('Quota exceeded: $qe');
       // return a polite message rather than failing silently
-      return 'Désolé, nous avons atteint la limite de quota OpenAI. '
+      return 'Désolé, nous avons atteint la limite de quota. '
           'Veuillez vérifier votre plan ou réessayer plus tard.';
     } catch (e) {
       debugPrint('OpenAI error: $e');
@@ -567,23 +568,24 @@ Assistant:
 
 // sync messages with Firebase (for current session)
   Future<void> _syncMessagesWithFirebase() async {
-    if (currentSessionCId == null) {
-      await createChatSession(
-          userId: _authService.currentUser!.id,
-          title: 'Chat du ${DateTime.now().toLocal()}');
-      return;
-    }
-    
-
-    try {
-      final session = getChatSession(currentSessionCId!);
-      if (session != null) {
-        final updatedSession = session.copyWith(messages: _messages);
-        await FirestoreService.updateChat(
-            currentSessionCId!, updatedSession.toJson());
+    if (_authService.currentUser != null) {
+      if (currentSessionCId == null) {
+        await createChatSession(
+            userId: _authService.currentUser!.id,
+            title: 'Chat du ${DateTime.now().toLocal()}');
+        return;
       }
-    } catch (e) {
-      debugPrint('Failed to sync messages with Firebase: $e');
+
+      try {
+        final session = getChatSession(currentSessionCId!);
+        if (session != null) {
+          final updatedSession = session.copyWith(messages: _messages);
+          await FirestoreService.updateChat(
+              currentSessionCId!, updatedSession.toJson());
+        }
+      } catch (e) {
+        debugPrint('Failed to sync messages with Firebase: $e');
+      }
     }
   }
 

@@ -31,11 +31,10 @@ class AuthService extends ChangeNotifier {
       // First, try to load cached user from SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString(AppConstants.cachedUser);
-      
+
       if (userJson != null) {
         _currentUser = UserModel.fromJson(json.decode(userJson));
         debugPrint('Loaded user from cache: ${_currentUser?.email}');
-        
       }
 
       // Check Firebase auth state
@@ -73,7 +72,8 @@ class AuthService extends ChangeNotifier {
   Future<void> _cacheUser(UserModel user) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(AppConstants.cachedUser, json.encode(user.toJson()));
+      await prefs.setString(
+          AppConstants.cachedUser, json.encode(user.toJson()));
     } catch (e) {
       debugPrint('Failed to cache user: $e');
     }
@@ -118,11 +118,12 @@ class AuthService extends ChangeNotifier {
       // Create user document in Firestore
       final now = DateTime.now();
       final newUser = UserModel(
+        uId: "",
         id: firebaseUid ?? const Uuid().v4(),
         email: email,
         fullName: fullName,
         phoneNumber: phoneNumber,
-        role: email == 'admin@gabon.ai' ? UserRole.admin : UserRole.user,
+        role: UserRole.user,
         createdAt: now,
         updatedAt: now,
       );
@@ -137,7 +138,7 @@ class AuthService extends ChangeNotifier {
       // Cache locally
       _currentUser = newUser;
       await _cacheUser(newUser);
-      
+
       return true;
     } catch (e) {
       debugPrint('Registration error: $e');
@@ -166,19 +167,20 @@ class AuthService extends ChangeNotifier {
 
       // Get user from Firestore
       final userData = await FirestoreService.getUserByEmail(email);
-      
+
       if (userData == null) {
         // User exists in Firebase Auth but not in Firestore - create document
         debugPrint('User not in Firestore, creating document...');
         final newUser = UserModel(
+          uId: "",
           id: _firebaseAuth.currentUser?.uid ?? const Uuid().v4(),
           email: email,
           fullName: _firebaseAuth.currentUser?.displayName ?? 'User',
-          role: email == 'admin@gabon.ai' ? UserRole.admin : UserRole.user,
+          role: UserRole.user,
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );
-        
+
         try {
           await FirestoreService.createUser(newUser.toJson());
           _currentUser = newUser;
@@ -193,7 +195,7 @@ class AuthService extends ChangeNotifier {
 
       // Cache user
       await _cacheUser(_currentUser!);
-      
+
       return true;
     } on FirebaseAuthException catch (e) {
       _msg = _getAuthErrorMessage(e.code);
@@ -212,10 +214,17 @@ class AuthService extends ChangeNotifier {
   Future<void> logout() async {
     try {
       await _firebaseAuth.logout();
-      
+
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(AppConstants.cachedUser);
-      
+      // await prefs.remove(AppConstants.cachedUser);
+      // await prefs.remove(AppConstants.chatMessagesKey);
+      // await prefs.remove(AppConstants.listingsKey);
+      // await prefs.remove(
+      //   AppConstants.cachedChats
+      // );
+      // await prefs.remove(AppConstants.chatMessagesKey);
+      await prefs.clear();
+
       _currentUser = null;
       _msg = null;
       notifyListeners();
@@ -260,7 +269,7 @@ class AuthService extends ChangeNotifier {
       // Update local cache
       _currentUser = updatedUser;
       await _cacheUser(updatedUser);
-      
+
       return true;
     } catch (e) {
       debugPrint('Failed to update user: $e');
@@ -296,9 +305,9 @@ class AuthService extends ChangeNotifier {
       // Clear cache
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(AppConstants.cachedUser);
-      
+
       _currentUser = null;
-      
+
       return true;
     } catch (e) {
       debugPrint('Failed to delete account: $e');
@@ -360,4 +369,3 @@ class AuthService extends ChangeNotifier {
     };
   }
 }
-

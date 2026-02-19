@@ -38,13 +38,13 @@ class _MyAppState extends State<MyApp> {
     // read key from dart-define (flutter run --dart-define=OPENAI_API_KEY=key)
     // const openAiKey = String.fromEnvironment('OPENAI_API_KEY', defaultValue: '');
     const openAiKey =
-        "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";
+        "";
     if (openAiKey.isEmpty) {
-      // you might want to throw or log in production
+      
       debugPrint(
           '⚠️ OpenAI API key not provided. AI responses will fallback to local rules.');
     }
-    _openAiService = OpenAiService(apiKey: openAiKey);
+    _openAiService = OpenAiService();
     _chatService = ChatService(_listingService, _openAiService, _authService);
 
     _initializeApp();
@@ -53,7 +53,7 @@ class _MyAppState extends State<MyApp> {
   Future<void> _initializeApp() async {
     await _authService.initialize();
     await _listingService.loadListings();
-    await _chatService.loadMessages();
+    await _chatService.loadChatSessions();
   }
 
   @override
