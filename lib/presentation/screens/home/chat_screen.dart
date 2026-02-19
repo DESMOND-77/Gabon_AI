@@ -83,7 +83,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 color: colorScheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.smart_toy, size: 20, color: colorScheme.onPrimaryContainer),
+              child: Icon(Icons.smart_toy,
+                  size: 20, color: colorScheme.onPrimaryContainer),
             ),
             const SizedBox(width: 12),
             const Expanded(
@@ -91,7 +92,9 @@ class _ChatScreenState extends State<ChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Assistant IA Gabon', style: TextStyle(fontSize: 16)),
-                  Text('En ligne', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
+                  Text('En ligne',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
                 ],
               ),
             ),
@@ -105,7 +108,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: const Text('Effacer la conversation'),
-                  content: const Text('Voulez-vous vraiment effacer tous les messages?'),
+                  content: const Text(
+                      'Voulez-vous vraiment effacer tous les messages?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
@@ -133,11 +137,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.chat_bubble_outline, size: 64, color: colorScheme.primary.withValues(alpha: 0.3)),
+                        Icon(Icons.chat_bubble_outline,
+                            size: 64,
+                            color: colorScheme.primary.withValues(alpha: 0.3)),
                         const SizedBox(height: AppSpacing.md),
                         Text(
                           'Commencez une conversation',
-                          style: context.textStyles.titleMedium?.withColor(colorScheme.onSurfaceVariant),
+                          style: context.textStyles.titleMedium
+                              ?.withColor(colorScheme.onSurfaceVariant),
                         ),
                       ],
                     ),
@@ -167,7 +174,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Text('L\'assistant écrit...', style: context.textStyles.bodySmall?.withColor(colorScheme.onSurfaceVariant)),
+                  Text('L\'assistant écrit...',
+                      style: context.textStyles.bodySmall
+                          ?.withColor(colorScheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -190,7 +199,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: const InputDecoration(
                       hintText: 'Posez votre question...',
                       border: OutlineInputBorder(),
-                      contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      contentPadding:
+                          EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     ),
                     maxLines: null,
                     textInputAction: TextInputAction.send,
@@ -230,7 +240,8 @@ class _MessageBubble extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.md),
       child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
+        mainAxisAlignment:
+            isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isUser) ...[
@@ -240,13 +251,15 @@ class _MessageBubble extends StatelessWidget {
                 color: colorScheme.primaryContainer,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.smart_toy, size: 14, color: colorScheme.onPrimaryContainer),
+              child: Icon(Icons.smart_toy,
+                  size: 14, color: colorScheme.onPrimaryContainer),
             ),
             const SizedBox(width: 8),
           ],
           Flexible(
             child: Column(
-              crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              crossAxisAlignment:
+                  isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
                 GestureDetector(
                   onLongPress: () async {
@@ -261,9 +274,12 @@ class _MessageBubble extends StatelessWidget {
                               leading: const Icon(Icons.copy),
                               title: const Text('Copier'),
                               onTap: () {
-                                Clipboard.setData(ClipboardData(text: message.content));
+                                Clipboard.setData(
+                                    ClipboardData(text: message.content));
                                 Navigator.pop(ctx);
-                                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message copié')));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                        content: Text('Message copié')));
                               },
                             ),
                             ListTile(
@@ -274,13 +290,15 @@ class _MessageBubble extends StatelessWidget {
                                 showDialog<void>(
                                   context: context,
                                   builder: (dctx) {
-                                    final controller = TextEditingController(text: message.content);
+                                    final controller = TextEditingController(
+                                        text: message.content);
                                     return AlertDialog(
                                       title: const Text('Éditer le message'),
                                       content: TextField(
                                         controller: controller,
                                         maxLines: null,
-                                        decoration: const InputDecoration(border: OutlineInputBorder()),
+                                        decoration: const InputDecoration(
+                                            border: OutlineInputBorder()),
                                       ),
                                       actions: [
                                         TextButton(
@@ -289,12 +307,18 @@ class _MessageBubble extends StatelessWidget {
                                         ),
                                         TextButton(
                                           onPressed: () async {
-                                            final updated = controller.text.trim();
+                                            final updated =
+                                                controller.text.trim();
                                             if (updated.isEmpty) return;
-                                            final ok = await chatService.editMessage(message.id, updated);
+                                            final ok =
+                                                await chatService.editMessage(
+                                                    message.id, updated);
                                             Navigator.pop(dctx);
                                             if (ok) {
-                                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message modifié')));
+                                              ScaffoldMessenger.of(context)
+                                                  .showSnackBar(const SnackBar(
+                                                      content: Text(
+                                                          'Message modifié')));
                                             }
                                           },
                                           child: const Text('Enregistrer'),
@@ -314,17 +338,27 @@ class _MessageBubble extends StatelessWidget {
                                   context: context,
                                   builder: (c) => AlertDialog(
                                     title: const Text('Supprimer le message'),
-                                    content: const Text('Voulez-vous vraiment supprimer ce message ?'),
+                                    content: const Text(
+                                        'Voulez-vous vraiment supprimer ce message ?'),
                                     actions: [
-                                      TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-                                      TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Supprimer')),
+                                      TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(c, false),
+                                          child: const Text('Annuler')),
+                                      TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(c, true),
+                                          child: const Text('Supprimer')),
                                     ],
                                   ),
                                 );
                                 if (confirm == true) {
-                                  final removed = await chatService.deleteMessage(message.id);
+                                  final removed = await chatService
+                                      .deleteMessage(message.id);
                                   if (removed) {
-                                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Message supprimé')));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                            content: Text('Message supprimé')));
                                   }
                                 }
                               },
@@ -335,9 +369,12 @@ class _MessageBubble extends StatelessWidget {
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isUser ? colorScheme.primary : colorScheme.surfaceContainerHighest,
+                      color: isUser
+                          ? colorScheme.primary
+                          : colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(16),
                         topRight: const Radius.circular(16),
@@ -348,16 +385,20 @@ class _MessageBubble extends StatelessWidget {
                     child: _MessageContent(
                       content: message.content,
                       style: context.textStyles.bodyMedium?.copyWith(
-                        color: isUser ? colorScheme.onPrimary : colorScheme.onSurface,
-                        height: 1.4,
-                      ) ?? const TextStyle(),
+                            color: isUser
+                                ? colorScheme.onPrimary
+                                : colorScheme.onSurface,
+                            height: 1.4,
+                          ) ??
+                          const TextStyle(),
                     ),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   utils.DateUtils.formatTime(message.timestamp),
-                  style: context.textStyles.labelSmall?.withColor(colorScheme.onSurfaceVariant),
+                  style: context.textStyles.labelSmall
+                      ?.withColor(colorScheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -384,61 +425,140 @@ class _MessageContent extends StatelessWidget {
   final TextStyle style;
 
   const _MessageContent({required this.content, required this.style});
-
-  List<InlineSpan> _parseMarkdownToSpans(String input, TextStyle baseStyle, BuildContext context) {
+  List<InlineSpan> _parseMarkdownToSpans(
+    String input,
+    TextStyle baseStyle,
+    BuildContext context,
+  ) {
     final List<InlineSpan> spans = [];
 
-    final pattern = RegExp(r'(```[\s\S]*?```)|(`[^`]*`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(__[^_]+__)|(_[^_]+_)|(\[[^\]]+\])', multiLine: true);
+    // Capture fenced code blocks, inline code, bold, italic, etc.
+    final pattern = RegExp(
+      r'(```[\s\S]*?```)|(`[^`]*`)|(\*\*[^*]+\*\*)|(\*[^*]+\*)|(__[^_]+__)|(_[^_]+_)',
+      multiLine: true,
+    );
+
     int currentIndex = 0;
 
     for (final match in pattern.allMatches(input)) {
       if (match.start > currentIndex) {
-        spans.add(TextSpan(text: input.substring(currentIndex, match.start), style: baseStyle));
+        spans.add(
+          TextSpan(
+            text: input.substring(currentIndex, match.start),
+            style: baseStyle,
+          ),
+        );
       }
 
       final matchText = match[0]!;
 
+      // Fenced code block: render like a ChatGPT-style code block
       if (matchText.startsWith('```') && matchText.endsWith('```')) {
-        final code = matchText.substring(3, matchText.length - 3);
-        spans.add(TextSpan(
-          text: code,
-          style: baseStyle.copyWith(
-            fontFamily: 'monospace',
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(25),
+        final code = matchText.substring(3, matchText.length - 3).trimRight();
+
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: Container(
+              width: double.infinity,
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withAlpha(30),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Text(
+                  code,
+                  style: baseStyle.copyWith(
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+            ),
           ),
-        ));
-      } else if (matchText.startsWith('`') && matchText.endsWith('`')) {
+        );
+      }
+
+      // Inline code: `code`
+      else if (matchText.startsWith('`') && matchText.endsWith('`')) {
         final code = matchText.substring(1, matchText.length - 1);
-        spans.add(TextSpan(
-          text: code,
-          style: baseStyle.copyWith(
-            fontFamily: 'monospace',
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(25),
+
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1.5),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withAlpha(40),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                code,
+                style: baseStyle.copyWith(
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ),
           ),
-        ));
-      } else if (matchText.startsWith('**') && matchText.endsWith('**')) {
+        );
+      }
+
+      // **bold**
+      else if (matchText.startsWith('**') && matchText.endsWith('**')) {
         final inner = matchText.substring(2, matchText.length - 2);
-        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontWeight: FontWeight.w700)));
-      } else if (matchText.startsWith('*') && matchText.endsWith('*')) {
-        final inner = matchText.substring(1, matchText.length - 1);
-        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontStyle: FontStyle.italic)));
-      } else if (matchText.startsWith('__') && matchText.endsWith('__')) {
-        final inner = matchText.substring(2, matchText.length - 2);
-        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontWeight: FontWeight.w700)));
-      } else if (matchText.startsWith('[') && matchText.endsWith(']')) {
-        final inner = matchText.substring(1, matchText.length - 1);
-        spans.add(TextSpan(
-          text: ' $inner ',
-          style: baseStyle.copyWith(
-            fontFamily: 'monospace',
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withAlpha(25),
-            color: Theme.of(context).colorScheme.onSurface,
+        spans.add(
+          TextSpan(
+            text: inner,
+            style: baseStyle.copyWith(fontWeight: FontWeight.w700),
           ),
-        ));
-      } else if (matchText.startsWith('_') && matchText.endsWith('_')) {
+        );
+      }
+
+      // *italic*
+      else if (matchText.startsWith('*') && matchText.endsWith('*')) {
         final inner = matchText.substring(1, matchText.length - 1);
-        spans.add(TextSpan(text: inner, style: baseStyle.copyWith(fontStyle: FontStyle.italic)));
-      } else {
+        spans.add(
+          TextSpan(
+            text: inner,
+            style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+          ),
+        );
+      }
+
+      // __bold__
+      else if (matchText.startsWith('__') && matchText.endsWith('__')) {
+        final inner = matchText.substring(2, matchText.length - 2);
+        spans.add(
+          TextSpan(
+            text: inner,
+            style: baseStyle.copyWith(fontWeight: FontWeight.w700),
+          ),
+        );
+      }
+
+      // _italic_
+      else if (matchText.startsWith('_') && matchText.endsWith('_')) {
+        final inner = matchText.substring(1, matchText.length - 1);
+        spans.add(
+          TextSpan(
+            text: inner,
+            style: baseStyle.copyWith(fontStyle: FontStyle.italic),
+          ),
+        );
+      }
+
+      // Fallback
+      else {
         spans.add(TextSpan(text: matchText, style: baseStyle));
       }
 
@@ -446,7 +566,12 @@ class _MessageContent extends StatelessWidget {
     }
 
     if (currentIndex < input.length) {
-      spans.add(TextSpan(text: input.substring(currentIndex), style: baseStyle));
+      spans.add(
+        TextSpan(
+          text: input.substring(currentIndex),
+          style: baseStyle,
+        ),
+      );
     }
 
     return spans;
@@ -462,4 +587,3 @@ class _MessageContent extends StatelessWidget {
     );
   }
 }
-
