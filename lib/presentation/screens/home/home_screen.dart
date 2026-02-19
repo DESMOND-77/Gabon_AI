@@ -31,8 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
             const ProfileScreen(),
           ]
         : [
-            const FeedScreen(),
             const ChatScreen(),
+            const FeedScreen(),
             const CreateListingScreen(),
             const ProfileScreen(),
           ];
