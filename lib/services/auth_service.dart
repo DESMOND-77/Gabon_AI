@@ -242,13 +242,13 @@ class AuthService extends ChangeNotifier {
       await _firebaseAuth.logout();
 
       final prefs = await SharedPreferences.getInstance();
-      // await prefs.remove(AppConstants.cachedUser);
-      // await prefs.remove(AppConstants.chatMessagesKey);
-      // await prefs.remove(AppConstants.listingsKey);
-      // await prefs.remove(
-      //   AppConstants.cachedChats
-      // );
-      // await prefs.remove(AppConstants.chatMessagesKey);
+      await prefs.remove(AppConstants.cachedUser);
+      await prefs.remove(AppConstants.chatMessagesKey);
+      await prefs.remove(AppConstants.listingsKey);
+      await prefs.remove(
+        AppConstants.cachedChats
+      );
+      await prefs.remove(AppConstants.chatMessagesKey);
       await prefs.clear();
 
       _currentUser = null;

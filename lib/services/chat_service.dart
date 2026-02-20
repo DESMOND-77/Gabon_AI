@@ -121,7 +121,7 @@ class ChatService extends ChangeNotifier {
         return;
       }
 
-      // Try to fetch from Firebase (filtered by userId)
+      // Try to fetch chats from Firebase (filtered by userId)
       try {
         final firebaseSessions =
             await FirestoreService.getChatsByUserId(currentUserId);
@@ -145,6 +145,7 @@ class ChatService extends ChangeNotifier {
             );
           }).toList();
           await _saveChatSessions();
+         
           setSessionId();
           loadMessages();
         }else{

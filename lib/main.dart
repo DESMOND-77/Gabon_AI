@@ -40,7 +40,6 @@ class _MyAppState extends State<MyApp> {
     const openAiKey =
         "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";
     if (openAiKey.isEmpty) {
-      
       debugPrint(
           '⚠️ OpenAI API key not provided. AI responses will fallback to local rules.');
     }
@@ -52,8 +51,10 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _initializeApp() async {
     await _authService.initialize();
-    await _listingService.loadListings();
-    await _chatService.loadChatSessions();
+    if (_authService.currentUser != null) {
+      await _listingService.loadListings();
+      await _chatService.loadChatSessions();
+    }
   }
 
   @override

@@ -69,7 +69,9 @@ class OpenAiService {
     baseUrl = "https://router.huggingface.co/v1/chat/completions";
     apiKey = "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";
     final payload = {
-      "model": "openai/gpt-oss-120b:groq",
+      // openai/gpt-oss-120b:groq
+      // meta-llama/Llama-3.2-3B-Instruct:together
+      "model": "meta-llama/Llama-3.2-3B-Instruct:together",
       "messages": [
         {"role": "user", "content": prompt}
       ],
