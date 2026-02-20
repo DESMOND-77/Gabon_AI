@@ -37,7 +37,27 @@ class AuthService extends ChangeNotifier {
         debugPrint('Loaded user from cache: ${_currentUser?.email}');
       }
 
-      // Check Firebase auth state
+      // Listen to Firebase auth state changes to properly handle web/mobile sessions
+      // This is especially important for web where page refresh resets the state
+      _firebaseAuth.authStateChanges.listen((firebaseUser) async {
+        if (firebaseUser != null) {
+          // User is logged in with Firebase Auth, sync with Firestore
+          debugPrint('Firebase auth state changed: User logged in - ${firebaseUser.uid}');
+          try {
+            await _syncWithFirestore(firebaseUser.uid);
+          } catch (e) {
+            debugPrint('Failed to sync with Firestore: $e');
+          }
+        } else {
+          // Firebase auth state is null - user is not logged in
+          // Only clear local user if we're not in the middle of a login flow
+          debugPrint('Firebase auth state: User not logged in');
+          // Note: We don't clear _currentUser here to allow for offline/cached access
+          // The Firebase check is additional verification
+        }
+      });
+
+      // Also check current Firebase user immediately (for non-web platforms)
       final firebaseUser = _firebaseAuth.currentUser;
       if (firebaseUser != null) {
         // User is logged in with Firebase Auth, sync with Firestore
@@ -45,6 +65,12 @@ class AuthService extends ChangeNotifier {
           await _syncWithFirestore(firebaseUser.uid);
         } catch (e) {
           debugPrint('Failed to sync with Firestore: $e');
+        }
+      } else {
+        // For web: Check if we have a cached user but no Firebase session
+        // This can happen after page refresh - we need to wait for auth state
+        if (_currentUser != null) {
+          debugPrint('Cached user exists but Firebase session not ready yet');
         }
       }
     } catch (e) {

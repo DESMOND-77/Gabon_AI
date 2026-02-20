@@ -20,7 +20,7 @@ class UserModel {
   });
 
   Map<String, dynamic> toJson() => {
-    'uId': uId,
+    'Uid': uId,
     'id': id,
     'email': email,
     'fullName': fullName,
