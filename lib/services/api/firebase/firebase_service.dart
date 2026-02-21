@@ -37,7 +37,9 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllCategories() async {
     try {
       final snapshot = await _firestore.collection('category').get();
-      return snapshot.docs.map((doc) => {'Fid': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Fid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting all categories: $e');
       rethrow;
@@ -97,7 +99,9 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllChats() async {
     try {
       final snapshot = await _firestore.collection('chats').get();
-      return snapshot.docs.map((doc) => {'Cid': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Cid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting all chats: $e');
       rethrow;
@@ -105,13 +109,16 @@ class FirestoreService {
   }
 
   /// Get chats filtered by userId
-  static Future<List<Map<String, dynamic>>> getChatsByUserId(String userId) async {
+  static Future<List<Map<String, dynamic>>> getChatsByUserId(
+      String userId) async {
     try {
       final snapshot = await _firestore
           .collection('chats')
           .where('userId', isEqualTo: userId)
           .get();
-      return snapshot.docs.map((doc) => {'Cid': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Cid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting chats by userId: $e');
       rethrow;
@@ -170,7 +177,9 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllUsers() async {
     try {
       final snapshot = await _firestore.collection('users').get();
-      return snapshot.docs.map((doc) => {'Uid': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Uid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting all users: $e');
       rethrow;
@@ -271,6 +280,8 @@ class FirebaseAuthService {
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      debugPrint("$e");
     } catch (e) {
       debugPrint("Firebase forgotPassword error: $e");
       rethrow;

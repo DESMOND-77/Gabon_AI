@@ -1,11 +1,11 @@
 {
-    "name": "gabonai",
-    "short_name": "gabonai",
+    "name": "Gabon IA",
+    "short_name": "Gabon IA",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Gabon AI Agent is a secure and intelligent chatbot designed to centralize local opportunities in Gabon, offering personalized interactions and a moderated platform for jobs, housing, and more, all while ensuring data sovereignty.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
