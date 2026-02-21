@@ -355,6 +355,28 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Change password for currently logged in user
+  /// Note: This requires recent authentication. If user hasn't logged in recently,
+  /// they may need to re-authenticate.
+  Future<bool> changePassword(String newPassword) async {
+    try {
+      _isLoading = true;
+      _msg = null;
+      notifyListeners();
+
+      await _firebaseAuth.updatePassword(newPassword);
+      
+      return true;
+    } catch (e) {
+      debugPrint('Failed to change password: $e');
+      _msg = 'Erreur lors du changement de mot de passe. Vous devrez peut-être vous reconnecter.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Get user by ID from Firestore
   Future<UserModel?> getUserById(String id) async {
     try {
