@@ -24,7 +24,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirmPassword = true;
 
   @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_onPasswordChanged);
+  }
+
+  void _onPasswordChanged() {
+    setState(() {}); // Rebuild the widget to update the progress bar
+  }
+
+  // Calculate password strength (0.0 to 1.0)
+  double _calculatePasswordStrength(String password) {
+    if (password.isEmpty) return 0.0;
+
+    double strength = 0.0;
+    
+    // Length bonus
+    if (password.length >= 8) strength += 0.2;
+    if (password.length >= 12) strength += 0.2;
+    
+    // Uppercase letter bonus
+    if (password.contains(RegExp(r'[A-Z]'))) strength += 0.2;
+    
+    // Lowercase letter bonus
+    if (password.contains(RegExp(r'[a-z]'))) strength += 0.1;
+    
+    // Digit bonus
+    if (password.contains(RegExp(r'[0-9]'))) strength += 0.1;
+    
+    // Special character bonus
+    if (password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) strength += 0.2;
+    
+    return strength.clamp(0.0, 1.0);
+  }
+
+  // Get color based on password strength
+  Color _getPasswordStrengthColor(double strength, ColorScheme colorScheme) {
+    if (strength < 0.4) {
+      return Colors.red;
+    } else if (strength < 0.7) {
+      return Colors.orange;
+    } else {
+      return Colors.green;
+    }
+  }
+
+  @override
   void dispose() {
+    _passwordController.removeListener(_onPasswordChanged);
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -33,31 +80,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _handleRegister() async {
-    if (!_formKey.currentState!.validate()) return;
+  // Future<void> _handleRegister() async {
+  //   if (!_formKey.currentState!.validate()) return;
 
-    final authService = context.read<AuthService>();
-    final success = await authService.register(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      fullName: _fullNameController.text.trim(),
-      phoneNumber: _phoneController.text.trim().isEmpty
-          ? null
-          : _phoneController.text.trim(),
-    );
+  //   final authService = context.read<AuthService>();
+  //   final success = await authService.register(
+  //     email: _emailController.text.trim(),
+  //     password: _passwordController.text,
+  //     fullName: _fullNameController.text.trim(),
+  //     phoneNumber: _phoneController.text.trim().isEmpty
+  //         ? null
+  //         : _phoneController.text.trim(),
+  //   );
 
-    if (mounted) {
-      if (success) {
-        context.go('/home');
-      } else {
-        // Use the error message from authService
-        final errorMsg = authService.msg ?? 'Cet email est déjà utilisé';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMsg)),
-        );
-      }
-    }
-  }
+  //   if (mounted) {
+  //     if (success) {
+  //       context.go('/home');
+  //     } else {
+  //       // Use the error message from authService
+  //       final errorMsg = authService.msg ?? 'Cet email est déjà utilisé';
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(content: Text(errorMsg)),
+  //       );
+  //     }
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -153,13 +200,46 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Veuillez entrer un mot de passe';
                         }
-                        if (value.length < 6) {
-                          return 'Le mot de passe doit contenir au moins 6 caractères';
+                        // si le mot de passe ne contient pas de lettre majuscule
+                        if (!value.contains(RegExp(r'[A-Z]'))) {
+                          return 'Le mot de passe doit contenir au moins une lettre majuscule';
                         }
+                        // si le mot de passe ne contient pas de lettre minuscule
+                        if (!value.contains(RegExp(r'[a-z]'))) {
+                          return 'Le mot de passe doit contenir au moins une lettre minuscule';
+                        }
+                        // si le mot de passe ne contient pas de chiffre
+                        if (!value.contains(RegExp(r'[0-9]'))) {
+                          return 'Le mot de passe doit contenir au moins un chiffre';
+                        }
+                        // si le mot de passe ne contient pas de caractère spécial
+                        if (!value.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+                          return 'Le mot de passe doit contenir au moins un caractère spécial';
+                        }
+                        // si le mot de passe est moins de 8 caractères
+                        if (value.length < 8) {
+                          return 'Le mot de passe doit contenir au moins 8 caractères';
+                        }
+
                         return null;
                       },
                     ),
                     const SizedBox(height: AppSpacing.md),
+                    // bar de progression de la force du mot de passe
+                    LinearProgressIndicator(
+                      value: _passwordController.text.isEmpty
+                          ? 0
+                          : _calculatePasswordStrength(_passwordController.text),
+                      backgroundColor: colorScheme.surfaceVariant,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        _getPasswordStrengthColor(
+                            _calculatePasswordStrength(_passwordController.text),
+                            colorScheme),
+                      ),
+                    ),
+
+                    const SizedBox(height: AppSpacing.md),
+
                     TextFormField(
                       controller: _confirmPasswordController,
                       decoration: InputDecoration(
@@ -187,8 +267,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed:
-                            authService.isLoading ? null : _handleRegister,
+                        onPressed: authService.isLoading
+                            ? null
+                            : () async {
+                                if (!_formKey.currentState!.validate()) return;
+
+                                final authService = context.read<AuthService>();
+                                final success = await authService.register(
+                                  email: _emailController.text.trim(),
+                                  password: _passwordController.text,
+                                  fullName: _fullNameController.text.trim(),
+                                  phoneNumber:
+                                      _phoneController.text.trim().isEmpty
+                                          ? null
+                                          : _phoneController.text.trim(),
+                                );
+
+                                if (mounted) {
+                                  if (success) {
+                                    context.go('/home');
+                                  } else {
+                                    // Use the error message from authService
+                                    final errorMsg = authService.msg ??
+                                        'Cet email est déjà utilisé';
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(errorMsg)),
+                                    );
+                                  }
+                                }
+                              },
                         child: authService.isLoading
                             ? const SizedBox(
                                 height: 20,
