@@ -533,14 +533,14 @@ Assistant:
     return 'Désolé, je n\'ai pas pu traiter votre demande. Veuillez réessayer ou poser une question différente.';
   }
 
-  String _formatListings(List<ListingModel> listings) {
-    return listings.take(3).map((listing) {
-      final priceStr = listing.price != null
-          ? '${listing.price!.toStringAsFixed(0)} FCFA'
-          : 'Prix non spécifié';
-      return '${listing.category.emoji} ${listing.title}\n📍 ${listing.location}\n💰 $priceStr';
-    }).join('\n\n');
-  }
+  // String _formatListings(List<ListingModel> listings) {
+  //   return listings.take(3).map((listing) {
+  //     final priceStr = listing.price != null
+  //         ? '${listing.price!.toStringAsFixed(0)} FCFA'
+  //         : 'Prix non spécifié';
+  //     return '${listing.category.emoji} ${listing.title}\n📍 ${listing.location}\n💰 $priceStr';
+  //   }).join('\n\n');
+  // }
 
   /// Clear the current chat
   Future<void> clearChat() async {

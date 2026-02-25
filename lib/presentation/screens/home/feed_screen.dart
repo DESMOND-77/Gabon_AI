@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:gabonai/core/constants/app_constants.dart';
 import 'package:provider/provider.dart';
 import 'package:gabonai/services/listing_service.dart';
 import 'package:gabonai/data/models/listing_model.dart';
@@ -59,7 +58,7 @@ class _FeedScreenState extends State<FeedScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appName),
+        title: const Text("Fil d'annonces"),
         elevation: 0,
         actions: [
           IconButton(

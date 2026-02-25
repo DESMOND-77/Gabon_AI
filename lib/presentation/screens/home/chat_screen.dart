@@ -94,7 +94,7 @@ class _ChatScreenState extends State<ChatScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Assistant IA Gabon', style: TextStyle(fontSize: 16)),
+                  Text('Assistant IA', style: TextStyle(fontSize: 16)),
                   Text('En ligne',
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.w400)),
@@ -104,32 +104,66 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () async {
-              final confirm = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  title: const Text('Effacer la conversation'),
-                  content: const Text(
-                      'Voulez-vous vraiment effacer tous les messages?'),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Annuler'),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Effacer'),
-                    ),
-                  ],
-                ),
-              );
-              if (confirm == true && mounted) {
-                await chatService.clearChat();
+          PopupMenuButton<String>(
+            onSelected: (value) {
+              if (value == 'clear') {
+                showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Effacer la conversation'),
+                    content: const Text(
+                        'Voulez-vous vraiment effacer tous les messages?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Annuler'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('Effacer'),
+                      ),
+                    ],
+                  ),
+                ).then((confirm) {
+                  if (confirm == true && mounted) {
+                    chatService.clearChat();
+                  }
+                });
               }
             },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'clear',
+                child: Text('Effacer la conversation'),
+              ),
+            ],
           ),
+          // IconButton(
+          //   icon: const Icon(Icons.delete_outline),
+          //   onPressed: () async {
+          //     final confirm = await showDialog<bool>(
+          //       context: context,
+          //       builder: (context) => AlertDialog(
+          //         title: const Text('Effacer la conversation'),
+          //         content: const Text(
+          //             'Voulez-vous vraiment effacer tous les messages?'),
+          //         actions: [
+          //           TextButton(
+          //             onPressed: () => Navigator.pop(context, false),
+          //             child: const Text('Annuler'),
+          //           ),
+          //           TextButton(
+          //             onPressed: () => Navigator.pop(context, true),
+          //             child: const Text('Effacer'),
+          //           ),
+          //         ],
+          //       ),
+          //     );
+          //     if (confirm == true && mounted) {
+          //       await chatService.clearChat();
+          //     }
+          //   },
+          // ),
         ],
       ),
       body: Column(
