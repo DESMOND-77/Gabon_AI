@@ -3,6 +3,7 @@ import 'package:gabonai/data/models/listing_model.dart';
 import 'package:gabonai/core/theme/app_spacing.dart';
 import 'package:gabonai/core/theme/app_typography.dart';
 import 'package:gabonai/core/utils/date_utils.dart' as utils;
+import 'package:gabonai/presentation/widgets/auto_scrolling_text.dart';
 
 class ListingCard extends StatelessWidget {
   final ListingModel listing;
@@ -160,9 +161,10 @@ class ListingCard extends StatelessWidget {
                 children: [
                   Icon(Icons.location_on, size: 20, color: colorScheme.primary),
                   const SizedBox(width: 6),
-                  Text(
-                    listing.location,
-                    style: context.textStyles.bodyLarge?.withColor(colorScheme.primary),
+                  Expanded(
+                    child: AutoScrollingText(text:listing.location,
+                      style: context.textStyles.bodyLarge?.withColor(colorScheme.primary),
+                    ),
                   ),
                 ],
               ),
