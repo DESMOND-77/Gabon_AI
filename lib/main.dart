@@ -6,6 +6,7 @@ import 'package:gabonai/services/auth_service.dart';
 import 'package:gabonai/services/listing_service.dart';
 import 'package:gabonai/services/chat_service.dart';
 import 'package:gabonai/services/api/openai_service.dart';
+import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 
@@ -14,6 +15,11 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  
+  // Initialize notification services
+  final notificationService = NotificationService();
+  await notificationService.initialize();
+  
   runApp(const MyApp());
 }
 
@@ -41,7 +47,7 @@ class _MyAppState extends State<MyApp> {
         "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";
     if (openAiKey.isEmpty) {
       debugPrint(
-          '⚠️ OpenAI API key not provided. AI responses will fallback to local rules.');
+          'OpenAI API key not provided. AI responses will fallback to local rules.');
     }
     _openAiService = OpenAiService();
     _chatService = ChatService(_listingService, _openAiService, _authService);

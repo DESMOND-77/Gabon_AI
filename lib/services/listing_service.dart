@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:gabonai/data/models/listing_model.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:gabonai/core/constants/app_constants.dart';
 
 class ListingService extends ChangeNotifier {
@@ -117,7 +118,7 @@ class ListingService extends ChangeNotifier {
   }) async {
     try {
       final now = DateTime.now();
-      final newListing = ListingModel(
+      var newListing = ListingModel(
         fId: '', // Will be set by Firebase
         id: const Uuid().v4(),
         title: title,
@@ -134,16 +135,30 @@ class ListingService extends ChangeNotifier {
       );
 
       // Add to Firebase
+      String? fId;
       try {
-        await FirestoreService.createCategory(newListing.toJson());
+        fId = await FirestoreService.createCategory(newListing.toJson());
       } catch (e) {
         debugPrint('Failed to create listing in Firebase: $e');
         // Continue with local storage if Firebase fails
       }
 
+      // Update fId if Firebase returned one
+      if (fId != null) {
+        newListing = newListing.copyWith(fId: fId);
+      }
+
       // Add to local list and cache
       _listings.add(newListing);
       await _saveListings();
+
+      // Notify admin about new listing
+      final notificationService = NotificationService();
+      await notificationService.notifyAdminNewListing(
+        listing: newListing,
+        creatorName: creatorName,
+      );
+
       return true;
     } catch (e) {
       debugPrint('Failed to create listing: $e');
@@ -158,7 +173,8 @@ class ListingService extends ChangeNotifier {
       final index = _listings.indexWhere((l) => l.fId == listingId);
       if (index == -1) return false;
 
-      final updatedListing = _listings[index].copyWith(
+      final currentListing = _listings[index];
+      final updatedListing = currentListing.copyWith(
         status: status,
         updatedAt: DateTime.now(),
       );
@@ -177,6 +193,33 @@ class ListingService extends ChangeNotifier {
       // Update local list
       _listings[index] = updatedListing;
       await _saveListings();
+
+      // Send notifications based on status
+      final notificationService = NotificationService();
+      
+      // Get user info for notification
+      final userData = await FirestoreService.getUser(updatedListing.creatorId);
+      final userToken = userData?['fcmToken'] as String?;
+
+      if (status == ListingStatus.approved) {
+        // Notify the user that their listing was approved
+        await notificationService.notifyUserListingApproved(
+          listing: updatedListing,
+          userToken: userToken ?? '',
+        );
+        
+        // Notify all users about the new approved listing
+        await notificationService.notifyAllUsersNewPost(
+          listing: updatedListing,
+        );
+      } else if (status == ListingStatus.rejected) {
+        // Notify the user that their listing was rejected
+        await notificationService.notifyUserListingRejected(
+          listing: updatedListing,
+          userToken: userToken ?? '',
+        );
+      }
+
       return true;
     } catch (e) {
       debugPrint('Failed to update listing status: $e');

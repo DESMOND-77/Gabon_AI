@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 import 'package:gabonai/data/models/user_model.dart';
@@ -151,6 +152,8 @@ class AuthService extends ChangeNotifier {
         fullName: fullName,
         phoneNumber: phoneNumber,
         role: UserRole.user,
+        fcmToken: '',
+        tokenUpdatedAt: now,
         createdAt: now,
         updatedAt: now,
       );
@@ -200,6 +203,8 @@ class AuthService extends ChangeNotifier {
           email: email,
           fullName: _firebaseAuth.currentUser?.displayName ?? 'User',
           role: UserRole.user,
+          fcmToken: '',
+          tokenUpdatedAt: DateTime.now(),
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );
@@ -219,6 +224,9 @@ class AuthService extends ChangeNotifier {
       // Cache user
       await _cacheUser(_currentUser!);
 
+      // Setup notifications for the user
+      await _setupUserNotifications();
+
       return true;
     } on FirebaseAuthException catch (e) {
       _msg = _getAuthErrorMessage(e.code);
@@ -230,6 +238,25 @@ class AuthService extends ChangeNotifier {
     } finally {
       _isLoading = false;
       notifyListeners();
+    }
+  }
+
+  /// Setup notifications for the logged in user
+  Future<void> _setupUserNotifications() async {
+    if (_currentUser == null) return;
+
+    try {
+      final notificationService = NotificationService();
+      
+      // Save FCM token to Firestore
+      await notificationService.saveUserToken(_currentUser!.id);
+      
+      // Subscribe to notification topics based on role
+      await notificationService.subscribeUserToTopics(_currentUser!.role);
+      
+      debugPrint('User notifications setup completed');
+    } catch (e) {
+      debugPrint('Error setting up user notifications: $e');
     }
   }
 

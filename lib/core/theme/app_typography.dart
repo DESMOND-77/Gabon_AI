@@ -31,81 +31,81 @@ class AppAssets {
 
 /// Build text theme using Inter font family
 TextTheme _buildTextTheme(Brightness brightness) {
-  const _fontFallback = ['NotoSans'];
+  const fontFallback = ['NotoSans'];
 
-  TextStyle _interStyle({double? fontSize, FontWeight? fontWeight, double? letterSpacing}) {
+  TextStyle interStyle({double? fontSize, FontWeight? fontWeight, double? letterSpacing}) {
     return GoogleFonts.inter(
       fontSize: fontSize,
       fontWeight: fontWeight,
       letterSpacing: letterSpacing,
-    ).copyWith(fontFamilyFallback: _fontFallback);
+    ).copyWith(fontFamilyFallback: fontFallback);
   }
 
   return TextTheme(
-    displayLarge: _interStyle(
+    displayLarge: interStyle(
       fontSize: FontSizes.displayLarge,
       fontWeight: FontWeight.w400,
       letterSpacing: -0.25,
     ),
-    displayMedium: _interStyle(
+    displayMedium: interStyle(
       fontSize: FontSizes.displayMedium,
       fontWeight: FontWeight.w400,
     ),
-    displaySmall: _interStyle(
+    displaySmall: interStyle(
       fontSize: FontSizes.displaySmall,
       fontWeight: FontWeight.w400,
     ),
-    headlineLarge: _interStyle(
+    headlineLarge: interStyle(
       fontSize: FontSizes.headlineLarge,
       fontWeight: FontWeight.w600,
       letterSpacing: -0.5,
     ),
-    headlineMedium: _interStyle(
+    headlineMedium: interStyle(
       fontSize: FontSizes.headlineMedium,
       fontWeight: FontWeight.w600,
     ),
-    headlineSmall: _interStyle(
+    headlineSmall: interStyle(
       fontSize: FontSizes.headlineSmall,
       fontWeight: FontWeight.w600,
     ),
-    titleLarge: _interStyle(
+    titleLarge: interStyle(
       fontSize: FontSizes.titleLarge,
       fontWeight: FontWeight.w600,
     ),
-    titleMedium: _interStyle(
+    titleMedium: interStyle(
       fontSize: FontSizes.titleMedium,
       fontWeight: FontWeight.w500,
     ),
-    titleSmall: _interStyle(
+    titleSmall: interStyle(
       fontSize: FontSizes.titleSmall,
       fontWeight: FontWeight.w500,
     ),
-    labelLarge: _interStyle(
+    labelLarge: interStyle(
       fontSize: FontSizes.labelLarge,
       fontWeight: FontWeight.w500,
       letterSpacing: 0.1,
     ),
-    labelMedium: _interStyle(
+    labelMedium: interStyle(
       fontSize: FontSizes.labelMedium,
       fontWeight: FontWeight.w500,
       letterSpacing: 0.5,
     ),
-    labelSmall: _interStyle(
+    labelSmall: interStyle(
       fontSize: FontSizes.labelSmall,
       fontWeight: FontWeight.w500,
       letterSpacing: 0.5,
     ),
-    bodyLarge: _interStyle(
+    bodyLarge: interStyle(
       fontSize: FontSizes.bodyLarge,
       fontWeight: FontWeight.w400,
       letterSpacing: 0.15,
     ),
-    bodyMedium: _interStyle(
+    bodyMedium: interStyle(
       fontSize: FontSizes.bodyMedium,
       fontWeight: FontWeight.w400,
       letterSpacing: 0.25,
     ),
-    bodySmall: _interStyle(
+    bodySmall: interStyle(
       fontSize: FontSizes.bodySmall,
       fontWeight: FontWeight.w400,
       letterSpacing: 0.4,
