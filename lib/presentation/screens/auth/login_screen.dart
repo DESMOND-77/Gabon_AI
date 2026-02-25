@@ -27,27 +27,26 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
+  // Future<void> _handleLogin() async {
+  //   if (!_formKey.currentState!.validate()) return;
 
-    final authService = context.read<AuthService>();
-    final success = await authService.login(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-    );
+  //   final authService = context.read<AuthService>();
+  //   final success = await authService.login(
+  //     email: _emailController.text.trim(),
+  //     password: _passwordController.text,
+  //   );
 
-    if (mounted) {
-      if (success) {
-        context.go('/home');
-      } else {
-        // Use the error message from authService
-        final errorMsg = authService.msg ?? 'Email ou mot de passe incorrect';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMsg)),
-        );
-      }
-    }
-  }
+  //   if (success) {
+  //     context.go('/home');
+  //   } else {
+  //     if (!mounted) return;
+  //     // Use the error message from authService
+  //     final errorMsg = authService.msg ?? 'Email ou mot de passe incorrect';
+  //     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+  //       content: Text(errorMsg, style: TextStyle(color: Colors.redAccent)),
+  //     ));
+  //   }
+  // }
 
   Future<void> _showForgotPasswordDialog(BuildContext context) async {
     final emailController = TextEditingController();
@@ -227,7 +226,32 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: authService.isLoading ? null : _handleLogin,
+                        onPressed: authService.isLoading
+                            ? null
+                            : () async {
+                                if (!_formKey.currentState!.validate()) return;
+
+                                final authService = context.read<AuthService>();
+                                final success = await authService.login(
+                                  email: _emailController.text.trim(),
+                                  password: _passwordController.text,
+                                );
+
+                                if (success) {
+                                  context.go('/home');
+                                } else {
+                                  if (!mounted) return;
+                                  // Use the error message from authService
+                                  final errorMsg = authService.msg ??
+                                      'Email ou mot de passe incorrect';
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(
+                                    content: Text(errorMsg,
+                                        style:
+                                            TextStyle(color: Colors.redAccent)),
+                                  ));
+                                }
+                              },
                         child: authService.isLoading
                             ? const SizedBox(
                                 height: 20,

@@ -49,7 +49,7 @@ class _SplashScreenState extends State<SplashScreen> {
       _authService.removeListener(_onAuthChanged);
 
       // Small delay for smooth transition
-      Future.delayed(const Duration(milliseconds: 300), () {
+      Future.delayed(const Duration(milliseconds: 100), () {
         if (mounted) {
           if (_authService.isLoggedIn) {
             context.go(AppRoutes.home);

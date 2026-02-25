@@ -42,7 +42,8 @@ class AuthService extends ChangeNotifier {
       _firebaseAuth.authStateChanges.listen((firebaseUser) async {
         if (firebaseUser != null) {
           // User is logged in with Firebase Auth, sync with Firestore
-          debugPrint('Firebase auth state changed: User logged in - ${firebaseUser.uid}');
+          debugPrint(
+              'Firebase auth state changed: User logged in - ${firebaseUser.uid}');
           try {
             await _syncWithFirestore(firebaseUser.uid);
           } catch (e) {
@@ -184,12 +185,8 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
 
       // Try Firebase Auth login
-      try {
-        await _firebaseAuth.loginWithEmailAndPassword(email, password);
-      } on FirebaseAuthException catch (e) {
-        _msg = _getAuthErrorMessage(e.code);
-        return false;
-      }
+
+      await _firebaseAuth.loginWithEmailAndPassword(email, password);
 
       // Get user from Firestore
       final userData = await FirestoreService.getUserByEmail(email);
@@ -245,9 +242,7 @@ class AuthService extends ChangeNotifier {
       await prefs.remove(AppConstants.cachedUser);
       await prefs.remove(AppConstants.chatMessagesKey);
       await prefs.remove(AppConstants.listingsKey);
-      await prefs.remove(
-        AppConstants.cachedChats
-      );
+      await prefs.remove(AppConstants.cachedChats);
       await prefs.remove(AppConstants.chatMessagesKey);
       await prefs.clear();
 
@@ -349,8 +344,13 @@ class AuthService extends ChangeNotifier {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email);
       return true;
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Failed to send reset email: $e');
+      _msg = _getAuthErrorMessage(e.code);
+      return false;
     } catch (e) {
       debugPrint('Failed to send reset email: $e');
+      _msg = 'Erreur lors de l\'envoi de l\'email de réinitialisation';
       return false;
     }
   }
@@ -365,11 +365,12 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
 
       await _firebaseAuth.updatePassword(newPassword);
-      
+
       return true;
     } catch (e) {
       debugPrint('Failed to change password: $e');
-      _msg = 'Erreur lors du changement de mot de passe. Vous devrez peut-être vous reconnecter.';
+      _msg =
+          'Erreur lors du changement de mot de passe. Vous devrez peut-être vous reconnecter.';
       return false;
     } finally {
       _isLoading = false;
@@ -407,12 +408,22 @@ class AuthService extends ChangeNotifier {
     return switch (code) {
       'user-disabled' => 'Compte désactivé',
       'invalid-email' => 'Email invalide',
-      'wrong-password' => 'Mot de passe invalide',
-      'user-not-found' => 'Compte inexistant',
+      'invalid-credential' => 'Email ou mot de passe incorrect',
+      'wrong-password' => 'Mot de passe incorrect',
+      'user-not-found' => 'Aucun compte trouvé avec cet email',
       'email-already-in-use' => 'Cet email est déjà utilisé',
       'weak-password' => 'Le mot de passe est trop faible',
       'operation-not-allowed' => 'Opération non autorisée',
-      'network-request-failed' => 'Erreur réseau',
+      'network-request-failed' => 'Erreur de connexion réseau',
+      'too-many-requests' => 'Trop de tentatives. Veuillez réessayer plus tard',
+      'credential-already-in-use' =>
+        'Ce compte est déjà utilisé par un autre utilisateur',
+      'account-exists-with-different-credential' =>
+        'Un compte existe avec ces identifiants différents',
+      'requires-recent-login' =>
+        'Veuillez vous reconnecter pour effectuer cette action',
+      'popup-closed-by-user' => 'Authentification annulée par l\'utilisateur',
+      'cancelled-popup-request' => 'Authentification annulée',
       _ => 'Erreur: $code',
     };
   }

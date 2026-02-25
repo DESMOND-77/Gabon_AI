@@ -67,7 +67,7 @@ class _MyAppState extends State<MyApp> {
       ],
       child: Builder(
         builder: (context) {
-          final authService = context.watch<AuthService>();
+          final authService = context.read<AuthService>();
 
           return MaterialApp.router(
             title: 'AI Agent Gabon',
