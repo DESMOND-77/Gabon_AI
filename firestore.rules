@@ -20,10 +20,10 @@ service cloud.firestore {
       allow create: if isAuth();
       
       // Allow users to update their own profile
-      allow update: if isAuth() && isOwner(userId);
+      allow update: if isAuth();// && isOwner(userId);
       
       // Allow users to delete their own profile
-      allow delete: if isAuth() && isOwner(userId);
+      allow delete: if isAuth();// && isOwner(userId);
     }
 
     // ==================== CHATS COLLECTION ====================
@@ -55,5 +55,20 @@ service cloud.firestore {
       // Allow deleting categories (you may want to restrict this further)
       allow delete: if isAuth();
     }
+    // ==================== NOTIFICATION COLLECTION ========================
+     match /notifications/{notificationsId} {
+      // Allow all authenticated users to read categories
+      allow read: if isAuth();
+      
+      // Allow authenticated users to create categories
+      allow create: if isAuth();
+      
+      // Allow updating categories (you may want to restrict this further)
+      allow update: if isAuth();
+      
+      // Allow deleting categories (you may want to restrict this further)
+      allow delete: if isAuth();
+    }
+
   }
 }

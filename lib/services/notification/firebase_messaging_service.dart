@@ -1,6 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:gabonai/services/auth_service.dart';
 import 'package:gabonai/services/notification/local_notification_service.dart';
 
 /// Service for handling Firebase Cloud Messaging (FCM)
@@ -71,6 +72,7 @@ class FirebaseMessagingService {
       if (token != null) {
         // Store token in Firestore user document
         await FirestoreService.updateUser(userId, {
+          'Uid':userId,
           'fcmToken': token,
           'tokenUpdatedAt': DateTime.now().toIso8601String(),
         });

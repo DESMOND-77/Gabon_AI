@@ -197,7 +197,8 @@ class FirestoreService {
 
       if (snapshot.docs.isEmpty) return null;
       final doc = snapshot.docs.first;
-      return {'Uid': doc.id, ...doc.data()};
+      debugPrint(doc.id);
+      return {'Ud': doc.id, ...doc.data()};
     } catch (e) {
       debugPrint('Error getting user by email: $e');
       rethrow;

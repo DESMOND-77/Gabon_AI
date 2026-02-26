@@ -164,11 +164,18 @@ class AuthService extends ChangeNotifier {
       } catch (e) {
         debugPrint('Failed to create user in Firestore: $e');
       }
+      // Get user from Firestore
+      final userData = await FirestoreService.getUserByEmail(email);
 
       // Cache locally
-      _currentUser = newUser;
-      await _cacheUser(newUser);
-
+      if (userData != null) {
+        _currentUser = UserModel.fromJson(userData);
+      } else {
+        _currentUser = newUser;
+      }
+      await _cacheUser(_currentUser!);
+      // Setup notifications for the user
+      await _setupUserNotifications();
       return true;
     } catch (e) {
       debugPrint('Registration error: $e');
@@ -247,13 +254,13 @@ class AuthService extends ChangeNotifier {
 
     try {
       final notificationService = NotificationService();
-      
+
       // Save FCM token to Firestore
-      await notificationService.saveUserToken(_currentUser!.id);
-      
+      await notificationService.saveUserToken(_currentUser!.uId);
+
       // Subscribe to notification topics based on role
       await notificationService.subscribeUserToTopics(_currentUser!.role);
-      
+
       debugPrint('User notifications setup completed');
     } catch (e) {
       debugPrint('Error setting up user notifications: $e');

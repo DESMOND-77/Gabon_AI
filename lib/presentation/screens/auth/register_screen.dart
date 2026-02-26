@@ -230,7 +230,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       value: _passwordController.text.isEmpty
                           ? 0
                           : _calculatePasswordStrength(_passwordController.text),
-                      backgroundColor: colorScheme.surfaceVariant,
+                      backgroundColor: colorScheme.surfaceContainerHighest,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         _getPasswordStrengthColor(
                             _calculatePasswordStrength(_passwordController.text),
