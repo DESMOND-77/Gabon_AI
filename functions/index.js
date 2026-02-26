@@ -1,3 +1,12 @@
+/**
+ * Import function triggers from their respective submodules:
+ *
+ * const {onCall} = require("firebase-functions/v2/https");
+ * const {onDocumentWritten} = require("firebase-functions/v2/firestore");
+ *
+ * See a full list of supported triggers at https://firebase.google.com/docs/functions
+ */
+
 const functions = require("firebase-functions");
 var admin = require("firebase-admin");
 
@@ -5,7 +14,7 @@ var serviceAccount = require("./agentai-be16f-firebase-adminsdk-fbsvc-59d4ad657c
 
 // Initialize Firebase Admin
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
 });
 
 // admin.initializeApp();
@@ -19,34 +28,114 @@ const db = admin.firestore();
  * Send notification to a specific user by their FCM token
  */
 async function sendNotificationToUser(tokens, title, body, data) {
-  if (!tokens || tokens.length === 0) {
+  if (
+    !tokens ||
+    (Array.isArray(tokens) && tokens.length === 0) ||
+    tokens === ""
+  ) {
     console.log("No FCM tokens provided");
     return;
   }
 
-  const message = {
+  const payload = {
     notification: {
       title: title,
       body: body,
     },
     data: data || {},
-    tokens: Array.isArray(tokens) ? tokens : [tokens],
   };
 
   try {
-    const response = await admin.messaging().sendEachForMulticast(message);
-    console.log(`Successfully sent ${response.successCount} messages`);
-    if (response.failureCount > 0) {
-      console.log(`Failed to send ${response.failureCount} messages`);
-      response.responses.forEach((resp, idx) => {
-        if (!resp.success) {
-          console.log(`Error at index ${idx}: ${resp.error}`);
-        }
-      });
+    // If tokens is an array with more than one token -> multicast
+    if (Array.isArray(tokens)) {
+      if (tokens.length === 1) {
+        // Single token in array -> send single message
+        const message = { ...payload, token: tokens[0] };
+        const result = await admin.messaging().send(message);
+        console.log(`Successfully sent message to single token: ${result}`);
+        return { successCount: 1, failureCount: 0 };
+      }
+
+      const multicastMessage = { ...payload, tokens };
+      const response = await admin.messaging().sendMulticast(multicastMessage);
+      console.log(`Successfully sent ${response.successCount} messages`);
+
+      // Handle failures: cleanup invalid tokens
+      if (response.failureCount > 0) {
+        response.responses.forEach((resp, idx) => {
+          if (!resp.success) {
+            const failedToken = tokens[idx];
+            console.log(`Failure for token ${failedToken}:`, resp.error);
+            // Remove invalid tokens from users collection
+            const code = resp.error && resp.error.code ? resp.error.code : null;
+            if (
+              code === "messaging/registration-token-not-registered" ||
+              code === "messaging/invalid-registration-token"
+            ) {
+              removeTokenFromUsers(failedToken).catch((err) =>
+                console.log("Error removing invalid token:", err),
+              );
+            }
+          }
+        });
+      }
+
+      return response;
     }
-    return response;
+
+    // tokens is a single token (string)
+    const singleMessage = { ...payload, token: tokens };
+    const result = await admin.messaging().send(singleMessage);
+    console.log(`Successfully sent message to token: ${result}`);
+    return { successCount: 1, failureCount: 0 };
   } catch (error) {
     console.log("Error sending notification:", error);
+    // If error contains invalid token info, try to cleanup
+    try {
+      const code = error && error.code ? error.code : null;
+      if (
+        code === "messaging/registration-token-not-registered" ||
+        code === "messaging/invalid-registration-token"
+      ) {
+        // tokens might be string or array
+        if (Array.isArray(tokens)) {
+          for (const t of tokens) {
+            await removeTokenFromUsers(t);
+          }
+        } else {
+          await removeTokenFromUsers(tokens);
+        }
+      }
+    } catch (cleanupErr) {
+      console.log("Error during token cleanup:", cleanupErr);
+    }
+  }
+}
+
+/**
+ * Remove a given FCM token from any user documents that have it.
+ * This helps to keep Firestore clean when tokens are no longer valid.
+ */
+async function removeTokenFromUsers(token) {
+  if (!token) return;
+  try {
+    const usersWithToken = await db
+      .collection("users")
+      .where("fcmToken", "==", token)
+      .get();
+
+    const batch = db.batch();
+    usersWithToken.forEach((doc) => {
+      batch.update(doc.ref, { fcmToken: admin.firestore.FieldValue.delete() });
+      console.log(`Removing token from user ${doc.id}`);
+    });
+
+    if (!usersWithToken.empty) {
+      await batch.commit();
+      console.log("Invalid token(s) removed from users");
+    }
+  } catch (err) {
+    console.log("Error removing token from users:", err);
   }
 }
 
@@ -115,7 +204,7 @@ exports.onNewListing = functions.firestore
             type: "new_listing",
             listingId: listingId,
             creatorId: listingData.creatorId || "",
-          }
+          },
         );
         console.log(`Notified ${adminTokens.length} admin(s)`);
       } else {
@@ -155,16 +244,40 @@ exports.onListingStatusUpdate = functions.firestore
 
     // Get the creator's FCM token
     try {
-      const creatorSnapshot = await db
-        .collection("users")
-        .where("id", "==", newData.creatorId)
-        .limit(1)
-        .get();
-
       let creatorToken = null;
-      creatorSnapshot.forEach((doc) => {
-        creatorToken = doc.data().fcmToken;
-      });
+      if (newData.creatorId) {
+        // Try retrieving by document id first (common pattern)
+        const creatorDoc = await db
+          .collection("users")
+          .doc(String(newData.creatorId))
+          .get();
+        if (creatorDoc.exists) {
+          creatorToken =
+            creatorDoc.data() && creatorDoc.data().fcmToken
+              ? creatorDoc.data().fcmToken
+              : null;
+        } else {
+          // Fallback: query by common uid fields if doc id isn't the uid
+          const fallbackSnap = await db
+            .collection("users")
+            .where("Uid", "==", newData.creatorId)
+            .limit(1)
+            .get();
+          if (!fallbackSnap.empty) {
+            creatorToken = fallbackSnap.docs[0].data().fcmToken;
+          } else {
+            // Another fallback to field 'id'
+            const altSnap = await db
+              .collection("users")
+              .where("id", "==", newData.creatorId)
+              .limit(1)
+              .get();
+            if (!altSnap.empty) {
+              creatorToken = altSnap.docs[0].data().fcmToken;
+            }
+          }
+        }
+      }
 
       // Notify the listing creator
       if (newStatus === "approved") {
@@ -177,7 +290,7 @@ exports.onListingStatusUpdate = functions.firestore
             {
               type: "listing_approved",
               listingId: listingId,
-            }
+            },
           );
         }
 
@@ -189,7 +302,7 @@ exports.onListingStatusUpdate = functions.firestore
           {
             type: "new_post",
             listingId: listingId,
-          }
+          },
         );
         console.log("Notified all users about new post");
       } else if (newStatus === "rejected") {
@@ -202,7 +315,7 @@ exports.onListingStatusUpdate = functions.firestore
             {
               type: "listing_rejected",
               listingId: listingId,
-            }
+            },
           );
         }
       }
@@ -220,7 +333,7 @@ exports.sendNotification = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
-      "User must be authenticated"
+      "User must be authenticated",
     );
   }
 
@@ -230,7 +343,7 @@ exports.sendNotification = functions.https.onCall(async (data, context) => {
   if (!title || !body) {
     throw new functions.https.HttpsError(
       "invalid-argument",
-      "Title and body are required"
+      "Title and body are required",
     );
   }
 
@@ -246,14 +359,14 @@ exports.sendNotification = functions.https.onCall(async (data, context) => {
     } else {
       throw new functions.https.HttpsError(
         "invalid-argument",
-        "Either token or topic must be provided"
+        "Either token or topic must be provided",
       );
     }
   } catch (error) {
     console.log("Error in sendNotification:", error);
     throw new functions.https.HttpsError(
       "internal",
-      "Error sending notification"
+      "Error sending notification",
     );
   }
 });
@@ -266,7 +379,7 @@ exports.subscribeToTopic = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
-      "User must be authenticated"
+      "User must be authenticated",
     );
   }
 
@@ -275,7 +388,7 @@ exports.subscribeToTopic = functions.https.onCall(async (data, context) => {
   if (!token || !topic) {
     throw new functions.https.HttpsError(
       "invalid-argument",
-      "Token and topic are required"
+      "Token and topic are required",
     );
   }
 
@@ -286,7 +399,7 @@ exports.subscribeToTopic = functions.https.onCall(async (data, context) => {
     console.log("Error subscribing to topic:", error);
     throw new functions.https.HttpsError(
       "internal",
-      "Error subscribing to topic"
+      "Error subscribing to topic",
     );
   }
 });
@@ -299,7 +412,7 @@ exports.unsubscribeFromTopic = functions.https.onCall(async (data, context) => {
   if (!context.auth) {
     throw new functions.https.HttpsError(
       "unauthenticated",
-      "User must be authenticated"
+      "User must be authenticated",
     );
   }
 
@@ -308,7 +421,7 @@ exports.unsubscribeFromTopic = functions.https.onCall(async (data, context) => {
   if (!token || !topic) {
     throw new functions.https.HttpsError(
       "invalid-argument",
-      "Token and topic are required"
+      "Token and topic are required",
     );
   }
 
@@ -319,7 +432,7 @@ exports.unsubscribeFromTopic = functions.https.onCall(async (data, context) => {
     console.log("Error unsubscribing from topic:", error);
     throw new functions.https.HttpsError(
       "internal",
-      "Error unsubscribing from topic"
+      "Error unsubscribing from topic",
     );
   }
 });
