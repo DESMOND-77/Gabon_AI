@@ -24,30 +24,39 @@ class OpenAiService {
   Future<String> generateResponse(String prompt) async {
     final String apiKey;
     final String baseUrl;
+
     // Example for OpenRouter's official API (requires a compatible model and endpoint):
-    // baseUrl = "https://openrouter.ai/api/v1/chat/completions";
-    // apiKey =
-    //     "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";
-    // final res = await http.post(
-    //   // qwen/qwen3-next-80b-a3b-instruct:free
-    //   // deepseek/deepseek-r1-0528:free
-    //   // google/gemma-3-27b-it:free
-    //   // google/gemma-3-4b-it:free
-    //   // meta-llama/llama-3.3-70b-instruct:free
-    //   Uri.parse(baseUrl),
-    //   headers: {
-    //     "Authorization": "Bearer $apiKey",
-    //     "Content-Type": "application/json",
-    //   },
-    //   body: json.encode({
-    //     "model": "meta-llama/llama-3.3-70b-instruct:free",
-    //     "messages": [
-    //       {"role": "user", "content": prompt}
-    //     ],
-    //   }),
-    // );
+    baseUrl = "https://openrouter.ai/api/v1/chat/completions";
+    apiKey ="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";
+    // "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"
+    // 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
+    final openR0uterModels = [
+        "qwen/qwen3-next-80b-a3b-instruct:free",
+        "deepseek/deepseek-r1-0528:free",
+        "google/gemma-3-27b-it:free",
+        "google/gemma-3-4b-it:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "meta-llama/llama-3.1-70b-instruct:free",
+        "meta-llama/llama-3.1-70b-instruct",
+        "meta-llama/llama-3.2-3b-instruct:free",
+      ];
+    final res = await http.post(
+      Uri.parse(baseUrl),
+      headers: {
+        "Authorization": "Bearer $apiKey",
+        "Content-Type": "application/json",
+      },
+      body: json.encode({
+        "model": openR0uterModels.last,
+        "messages": [
+          {"role": "user", "content": prompt}
+        ],
+      }),
+    );
 
     // Example for OpenAI's official API (requires a compatible model and endpoint):
+    // gpt-5.4-nano-2026-03-17
+    // gpt-5.4-mini-2026-03-17
     // baseUrl = "https://api.openai.com/v1/responses";
     // apiKey =
     //     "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";
@@ -66,24 +75,25 @@ class OpenAiService {
     // );
 
     // Example for huggingface's official API (requires a compatible model and endpoint):
-    baseUrl = "https://router.huggingface.co/v1/chat/completions";
-    apiKey = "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";
-    final payload = {
-      // openai/gpt-oss-120b:groq
-      // meta-llama/Llama-3.2-3B-Instruct:together
-      "model": "meta-llama/Llama-3.2-3B-Instruct:together",
-      "messages": [
-        {"role": "user", "content": prompt}
-      ],
-    };
-    final res = await http.post(
-      Uri.parse(baseUrl),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $apiKey',
-      },
-      body: json.encode(payload),
-    );
+    // baseUrl = "https://router.huggingface.co/v1/chat/completions";
+    // apiKey = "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";
+    // final payload = {
+    //   // openai/gpt-oss-120b:groq
+    //   // meta-llama/Llama-3.2-3B-Instruct:together
+    //   // meta-llama/Llama-3.1-405B-evals
+    //   "model": "meta-llama/Llama-3.1-405B-evals",
+    //   "messages": [
+    //     {"role": "user", "content": prompt}
+    //   ],
+    // };
+    // final res = await http.post(
+    //   Uri.parse(baseUrl),
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'Authorization': 'Bearer $apiKey',
+    //   },
+    //   body: json.encode(payload),
+    // );
 
     if (res.statusCode != 200) {
       // handle quota error separately so UI can respond appropriately
