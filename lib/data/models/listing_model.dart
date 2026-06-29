@@ -45,7 +45,7 @@ class ListingModel {
   };
 
   factory ListingModel.fromJson(Map<String, dynamic> json) => ListingModel(
-    fId: json['Fid'] as String,
+    fId: json['Fid'] != null ? json['Fid'] as String : '',
     id: json['id'] as String,
     title: json['title'] as String,
     description: json['description'] as String,
