@@ -8,18 +8,33 @@ import 'package:gabonai/services/chat_service.dart';
 import 'package:gabonai/services/api/openai_service.dart';
 import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
+
+// Doit être une fonction top-level (pas dans une classe) et annotée pour
+// que le compilateur Dart ne l'optimise pas hors de l'isolat de fond.
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // Firebase est déjà initialisé par le plugin sur Android.
+  // On se contente de logger ; l'OS affiche lui-même la notification système.
+  debugPrint(
+    'FCM [background] — titre: ${message.notification?.title} '
+    '| type: ${message.data["type"]}',
+  );
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  
-  // Initialize notification services
+
+  // Doit être enregistré avant runApp, après Firebase.initializeApp.
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
   final notificationService = NotificationService();
   await notificationService.initialize();
-  
+
   runApp(const MyApp());
 }
 

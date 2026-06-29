@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:gabonai/data/models/listing_model.dart';
 import 'package:gabonai/data/models/user_model.dart';
-import 'package:gabonai/services/api/firebase/firebase_service.dart';
 import 'package:gabonai/services/notification/local_notification_service.dart';
 import 'package:gabonai/services/notification/firebase_messaging_service.dart';
 
@@ -27,9 +26,15 @@ class NotificationService {
     debugPrint('NotificationService initialized');
   }
 
-  /// Save FCM token for the current user (call after login)
+  /// Sauvegarde le token FCM et mémorise l'userId pour les rafraîchissements.
   Future<void> saveUserToken(String userId) async {
     await _firebaseMessagingService.saveTokenToFirestore(userId);
+  }
+
+  /// À appeler au logout pour effacer l'userId mémorisé et supprimer le token.
+  Future<void> onLogout() async {
+    _firebaseMessagingService.setCurrentUser(null);
+    await _firebaseMessagingService.deleteToken();
   }
 
   /// Subscribe user to notification topics based on their role
@@ -201,16 +206,6 @@ class NotificationService {
     } catch (e) {
       debugPrint('Error getting admin users: $e');
       return [];
-    }
-  }
-
-  /// Get user by ID
-  Future<Map<String, dynamic>?> _getUserById(String userId) async {
-    try {
-      return await FirestoreService.getUser(userId);
-    } catch (e) {
-      debugPrint('Error getting user: $e');
-      return null;
     }
   }
 

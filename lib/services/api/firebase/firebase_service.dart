@@ -69,6 +69,16 @@ class FirestoreService {
     }
   }
 
+  /// Stream temps réel sur la collection category.
+  /// Émet une nouvelle liste à chaque modification Firestore.
+  static Stream<List<Map<String, dynamic>>> getCategoryStream() {
+    return _firestore.collection('category').snapshots().map(
+          (snapshot) => snapshot.docs
+              .map((doc) => {'Fid': doc.id, ...doc.data()})
+              .toList(),
+        );
+  }
+
   // ==================== CHATS COLLECTION ====================
 
   /// Create a new chat document

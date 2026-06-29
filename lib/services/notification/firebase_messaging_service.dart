@@ -1,41 +1,42 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:gabonai/core/routes/app_router.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
-import 'package:gabonai/services/auth_service.dart';
 import 'package:gabonai/services/notification/local_notification_service.dart';
 
-/// Service for handling Firebase Cloud Messaging (FCM)
 class FirebaseMessagingService {
-  static final FirebaseMessagingService _instance = FirebaseMessagingService._internal();
+  static final FirebaseMessagingService _instance =
+      FirebaseMessagingService._internal();
   factory FirebaseMessagingService() => _instance;
   FirebaseMessagingService._internal();
 
   final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
-  final LocalNotificationService _localNotificationService = LocalNotificationService();
+  final LocalNotificationService _localNotifications =
+      LocalNotificationService();
 
-  /// Initialize Firebase Messaging service
-  Future<void> initialize() async {
-    // Request permission for notifications
-    await _requestPermission();
+  // Conservé en mémoire pour rafraîchir le token sans repasser par AuthService.
+  String? _currentUserId;
 
-    // Get the FCM token
-    final token = await _getFCMToken();
-    if (token != null) {
-      debugPrint('FCM Token: $token');
-      // Save token to Firestore (will be done in saveTokenToFirestore)
-    }
-
-    // Handle foreground messages
-    FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
-
-    // Handle when app is opened from notification
-    FirebaseMessaging.onMessageOpenedApp.listen(_handleOnMessageOpenedApp);
-
-    // Check if app was opened from a terminated state
-    await _checkInitialMessage();
+  void setCurrentUser(String? userId) {
+    _currentUserId = userId;
   }
 
-  /// Request notification permission
+  Future<void> initialize() async {
+    await _requestPermission();
+
+    // Foreground : le système n'affiche pas de bandeau — on le fait nous-mêmes.
+    FirebaseMessaging.onMessage.listen(_handleForegroundMessage);
+
+    // Background : l'utilisateur tape la notification depuis le tiroir.
+    FirebaseMessaging.onMessageOpenedApp.listen(_handleOnMessageOpenedApp);
+
+    // App lancée depuis l'état tué via un tap sur notification.
+    await _checkInitialMessage();
+
+    // Rafraîchissement automatique du token FCM côté Firebase.
+    _firebaseMessaging.onTokenRefresh.listen(_onTokenRefresh);
+  }
+
   Future<void> _requestPermission() async {
     try {
       final settings = await _firebaseMessaging.requestPermission(
@@ -47,144 +48,139 @@ class FirebaseMessagingService {
         provisional: false,
         sound: true,
       );
-      
-      debugPrint('Notification permission status: ${settings.authorizationStatus}');
+      debugPrint(
+          'Permission notification: ${settings.authorizationStatus}');
     } catch (e) {
-      debugPrint('Error requesting notification permission: $e');
+      debugPrint('Erreur permission notification: $e');
     }
   }
 
-  /// Get FCM token for this device
   Future<String?> _getFCMToken() async {
     try {
-      final token = await _firebaseMessaging.getToken();
-      return token;
+      return await _firebaseMessaging.getToken();
     } catch (e) {
-      debugPrint('Error getting FCM token: $e');
+      debugPrint('Erreur récupération token FCM: $e');
       return null;
     }
   }
 
-  /// Save FCM token to Firestore for the current user
+  /// Sauvegarde le token FCM dans le document Firestore de l'utilisateur.
   Future<void> saveTokenToFirestore(String userId) async {
     try {
+      _currentUserId = userId;
       final token = await _getFCMToken();
-      if (token != null) {
-        // Store token in Firestore user document
-        await FirestoreService.updateUser(userId, {
-          'Uid':userId,
-          'fcmToken': token,
-          'tokenUpdatedAt': DateTime.now().toIso8601String(),
-        });
-        debugPrint('FCM token saved to Firestore');
-      }
+      if (token == null) return;
+
+      await FirestoreService.updateUser(userId, {
+        'fcmToken': token,
+        'tokenUpdatedAt': DateTime.now().toIso8601String(),
+      });
+      debugPrint('Token FCM sauvegardé pour $userId');
     } catch (e) {
-      debugPrint('Error saving FCM token: $e');
+      debugPrint('Erreur sauvegarde token FCM: $e');
     }
   }
 
-  /// Handle incoming messages when app is in foreground
-  void _handleForegroundMessage(RemoteMessage message) async {
-    debugPrint('Foreground message received: ${message.notification?.title}');
+  /// Appelé automatiquement par Firebase quand le token est regénéré.
+  Future<void> _onTokenRefresh(String newToken) async {
+    debugPrint('Token FCM rafraîchi');
+    if (_currentUserId == null) return;
+    try {
+      await FirestoreService.updateUser(_currentUserId!, {
+        'fcmToken': newToken,
+        'tokenUpdatedAt': DateTime.now().toIso8601String(),
+      });
+      debugPrint('Nouveau token FCM sauvegardé pour $_currentUserId');
+    } catch (e) {
+      debugPrint('Erreur sauvegarde token FCM rafraîchi: $e');
+    }
+  }
 
+  void _handleForegroundMessage(RemoteMessage message) async {
+    debugPrint('FCM [foreground]: ${message.notification?.title}');
     final title = message.notification?.title ?? 'Notification';
     final body = message.notification?.body ?? '';
-    final data = message.data;
 
-    // Show local notification
-    await _localNotificationService.showNotification(
+    await _localNotifications.showNotification(
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: title,
       body: body,
-      payload: data['type'] ?? 'foreground_message',
+      payload: message.data['type'] ?? 'foreground_message',
     );
   }
 
-  /// Handle when user taps on notification and app is in background
-  void _handleOnMessageOpenedApp(RemoteMessage message) async {
-    debugPrint('Notification opened from background: ${message.notification?.title}');
+  void _handleOnMessageOpenedApp(RemoteMessage message) {
+    debugPrint('FCM [background tap]: ${message.notification?.title}');
     _handleNotificationTap(message.data);
   }
 
-  /// Check for initial message (when app was launched from killed state)
   Future<void> _checkInitialMessage() async {
     try {
       final message = await _firebaseMessaging.getInitialMessage();
       if (message != null) {
-        debugPrint('App launched from notification: ${message.notification?.title}');
+        debugPrint('FCM [cold start tap]: ${message.notification?.title}');
+        // Petit délai pour laisser le router s'initialiser avant de naviguer.
+        await Future.delayed(const Duration(milliseconds: 500));
         _handleNotificationTap(message.data);
       }
     } catch (e) {
-      debugPrint('Error checking initial message: $e');
+      debugPrint('Erreur vérification message initial: $e');
     }
   }
 
-  /// Handle notification tap - navigate to appropriate screen
+  /// Navigation réelle vers l'écran approprié selon le type de notification.
+  ///
+  /// Index des onglets (utilisateur) : 0=Chat 1=Annonces 2=Publier 3=Profil
+  /// Index des onglets (admin)        : 0=Chat 1=Annonces 2=Publier 3=Admin 4=Profil
   void _handleNotificationTap(Map<String, dynamic> data) {
     final type = data['type'] as String?;
-    
-    switch (type) {
-      case 'new_listing':
-        // Navigate to admin dashboard or listings management
-        debugPrint('Navigate to listing management');
-        break;
-      case 'listing_approved':
-      case 'listing_rejected':
-        // Navigate to user's listings
-        debugPrint('Navigate to my listings');
-        break;
-      case 'new_post':
-        // Navigate to feed
-        debugPrint('Navigate to feed');
-        break;
-      default:
-        debugPrint('Unknown notification type: $type');
+
+    // AppRouter.router est disponible dès que createRouter() a été appelé dans
+    // MaterialApp.router. Le délai dans _checkInitialMessage couvre le cold start.
+    try {
+      switch (type) {
+        case 'new_listing':
+          // Nouvel annonce en attente → onglet Admin (index 3 pour un admin)
+          AppRouter.router.go(AppRoutes.home, extra: 3);
+        case 'listing_approved':
+        case 'listing_rejected':
+          // Statut de l'annonce → onglet Annonces (index 1)
+          AppRouter.router.go(AppRoutes.home, extra: 1);
+        case 'new_post':
+          // Nouvelle annonce approuvée → onglet Annonces (index 1)
+          AppRouter.router.go(AppRoutes.home, extra: 1);
+        default:
+          AppRouter.router.go(AppRoutes.home);
+      }
+    } catch (e) {
+      debugPrint('Erreur navigation notification: $e');
     }
   }
 
-  /// Subscribe user to a topic (e.g., 'all_users', 'admin')
   Future<void> subscribeToTopic(String topic) async {
     try {
       await _firebaseMessaging.subscribeToTopic(topic);
-      debugPrint('Subscribed to topic: $topic');
+      debugPrint('Abonné au topic: $topic');
     } catch (e) {
-      debugPrint('Error subscribing to topic: $e');
+      debugPrint('Erreur abonnement topic $topic: $e');
     }
   }
 
-  /// Unsubscribe from a topic
   Future<void> unsubscribeFromTopic(String topic) async {
     try {
       await _firebaseMessaging.unsubscribeFromTopic(topic);
-      debugPrint('Unsubscribed from topic: $topic');
+      debugPrint('Désabonné du topic: $topic');
     } catch (e) {
-      debugPrint('Error unsubscribing from topic: $e');
+      debugPrint('Erreur désabonnement topic $topic: $e');
     }
   }
 
-  /// Send notification to a specific user via FCM (using topic)
-  /// Note: In production, you would use Firebase Admin SDK on your server
-  /// or Cloud Functions to send to specific tokens
-  Future<void> sendNotificationToTopic({
-    required String topic,
-    required String title,
-    required String body,
-    Map<String, dynamic>? data,
-  }) async {
-    // This would typically be handled by a Cloud Function or your backend
-    // For now, we'll use local notification as a fallback
-    debugPrint('Would send FCM notification to topic: $topic');
-  }
-
-  /// Send notification to admin users
   Future<void> notifyAdminUsers({
     required String title,
     required String body,
     Map<String, dynamic>? data,
   }) async {
-    // In production, use Cloud Functions to send to all admins
-    // For local notification (fallback)
-    await _localNotificationService.showNotification(
+    await _localNotifications.showNotification(
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: title,
       body: body,
@@ -192,14 +188,13 @@ class FirebaseMessagingService {
     );
   }
 
-  /// Delete FCM token (for logout or token refresh)
   Future<void> deleteToken() async {
     try {
       await _firebaseMessaging.deleteToken();
-      debugPrint('FCM token deleted');
+      _currentUserId = null;
+      debugPrint('Token FCM supprimé');
     } catch (e) {
-      debugPrint('Error deleting FCM token: $e');
+      debugPrint('Erreur suppression token FCM: $e');
     }
   }
 }
-

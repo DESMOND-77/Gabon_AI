@@ -6,8 +6,12 @@ import 'package:gabonai/presentation/screens/splash/splash_screen.dart';
 import 'package:gabonai/services/auth_service.dart';
 
 class AppRouter {
+  // Référence statique au router, disponible dès que createRouter() est appelé.
+  // Utilisée par FirebaseMessagingService pour naviguer depuis les taps de notif.
+  static late GoRouter router;
+
   static GoRouter createRouter(AuthService authService) {
-    return GoRouter(
+    router = GoRouter(
       initialLocation: AppRoutes.splash,
       redirect: (context, state) {
         final isLoggedIn = authService.isLoggedIn;
@@ -55,12 +59,15 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.home,
           name: 'home',
-          pageBuilder: (context, state) => const NoTransitionPage(
-            child: HomeScreen(),
+          pageBuilder: (context, state) => NoTransitionPage(
+            child: HomeScreen(
+              initialTab: state.extra is int ? state.extra as int : 0,
+            ),
           ),
         ),
       ],
     );
+    return router;
   }
 }
 
