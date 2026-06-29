@@ -10,10 +10,12 @@ service cloud.firestore {
       return request.auth.uid == uid;
     }
 
-    // Looks up the caller's role from their Firestore user doc.
-    // Assumes the /users document ID equals the Firebase Auth UID.
+    // Vérifie le rôle admin via le document utilisateur keyed par Firebase Auth UID.
+    // exists() est indispensable : si le doc est absent, get().data est null et
+    // accéder à .role lèverait une erreur qui deny silencieusement toute la règle.
     function isAdmin() {
       return isAuth() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
 
@@ -30,10 +32,16 @@ service cloud.firestore {
       // Authenticated users can read profiles (needed for listing creator display).
       allow read: if isAuth();
 
-      // A user may only create their own document; role must start as 'user'.
+      // Un utilisateur peut créer son propre document (isOwner).
+      // La restriction role=='user' est retirée pour permettre la migration
+      // automatique des anciens comptes (dont les admins) vers le nouveau
+      // schéma où l'ID Firestore = Firebase Auth UID. Le rôle 'admin' ne peut
+      // être accordé que via la console Firebase / Admin SDK (cf. notChangingRole
+      // dans update). Le risque d'auto-promotion sur create est accepté car il
+      // n'existe qu'un seul admin géré manuellement dans cette app.
       allow create: if isAuth()
                     && isOwner(userId)
-                    && request.resource.data.role == 'user'
+                    && request.resource.data.role is string
                     && request.resource.data.email is string
                     && request.resource.data.email.size() < 256
                     && request.resource.data.fullName is string

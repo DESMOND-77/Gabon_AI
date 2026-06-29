@@ -159,12 +159,14 @@ class FirestoreService {
 
   // ==================== USERS COLLECTION ====================
 
-  /// Create a new user document
-  /// Returns the generated document ID
-  static Future<String?> createUser(Map<String, dynamic> data) async {
+  /// Crée ou remplace un document utilisateur.
+  /// [uid] doit être le Firebase Auth UID pour que les règles Firestore
+  /// puissent retrouver le document via request.auth.uid.
+  static Future<String> createUser(Map<String, dynamic> data,
+      {required String uid}) async {
     try {
-      final docRef = await _firestore.collection('users').add(data);
-      return docRef.id;
+      await _firestore.collection('users').doc(uid).set(data);
+      return uid;
     } catch (e) {
       debugPrint('Error creating user: $e');
       rethrow;

@@ -143,11 +143,18 @@ class AuthService extends ChangeNotifier {
         return false;
       }
 
-      // Create user document in Firestore
+      if (firebaseUid == null) {
+        _msg = 'Erreur lors de la création du compte';
+        return false;
+      }
+
+      // Le document Firestore utilise le Firebase Auth UID comme clé.
+      // Cela est indispensable pour que les règles Firestore puissent
+      // vérifier le rôle via request.auth.uid.
       final now = DateTime.now();
       final newUser = UserModel(
-        uId: "",
-        id: firebaseUid ?? const Uuid().v4(),
+        uId: firebaseUid,
+        id: firebaseUid,
         email: email,
         fullName: fullName,
         phoneNumber: phoneNumber,
@@ -158,23 +165,18 @@ class AuthService extends ChangeNotifier {
         updatedAt: now,
       );
 
-      // Save to Firestore
       try {
-        await FirestoreService.createUser(newUser.toJson());
+        await FirestoreService.createUser(newUser.toJson(), uid: firebaseUid);
       } catch (e) {
         debugPrint('Failed to create user in Firestore: $e');
       }
-      // Get user from Firestore
-      final userData = await FirestoreService.getUserByEmail(email);
 
-      // Cache locally
-      if (userData != null) {
-        _currentUser = UserModel.fromJson(userData);
-      } else {
-        _currentUser = newUser;
-      }
+      final userData = await FirestoreService.getUser(firebaseUid);
+      _currentUser = userData != null
+          ? UserModel.fromJson(userData)
+          : newUser;
+
       await _cacheUser(_currentUser!);
-      // Setup notifications for the user
       await _setupUserNotifications();
       return true;
     } catch (e) {
@@ -194,46 +196,77 @@ class AuthService extends ChangeNotifier {
       _msg = null;
       notifyListeners();
 
-      // Try Firebase Auth login
-
       await _firebaseAuth.loginWithEmailAndPassword(email, password);
+      final firebaseUid = _firebaseAuth.currentUser!.uid;
 
-      // Get user from Firestore
-      final userData = await FirestoreService.getUserByEmail(email);
+      // 1. Cherche d'abord le document par Firebase Auth UID (nouveau système).
+      Map<String, dynamic>? userData =
+          await FirestoreService.getUser(firebaseUid);
 
       if (userData == null) {
-        // User exists in Firebase Auth but not in Firestore - create document
-        debugPrint('User not in Firestore, creating document...');
-        final newUser = UserModel(
-          uId: "",
-          id: _firebaseAuth.currentUser?.uid ?? const Uuid().v4(),
-          email: email,
-          fullName: _firebaseAuth.currentUser?.displayName ?? 'User',
-          role: UserRole.user,
-          fcmToken: '',
-          tokenUpdatedAt: DateTime.now(),
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
+        // 2. Compte ancien (ID auto-généré) → migration automatique.
+        final oldData = await FirestoreService.getUserByEmail(email);
 
-        try {
-          await FirestoreService.createUser(newUser.toJson());
-          _currentUser = newUser;
-        } catch (e) {
-          debugPrint('Failed to create user in Firestore: $e');
-          // Still allow login with basic info
+        if (oldData != null) {
+          // Recrée le document avec le Firebase Auth UID comme clé.
+          // Le rôle (admin ou user) de l'ancien document est préservé.
+          debugPrint('Migration du compte vers Firebase Auth UID…');
+          final migrated = Map<String, dynamic>.from(oldData)
+            ..remove('Uid')
+            ..remove('Ud')
+            ..['id'] = firebaseUid
+            ..['uId'] = firebaseUid;
+
+          try {
+            await FirestoreService.createUser(migrated, uid: firebaseUid);
+          } catch (e) {
+            debugPrint('Erreur migration: $e');
+          }
+          userData = await FirestoreService.getUser(firebaseUid);
+
+          // Si la migration a échoué (Firestore rules, réseau, etc.), on utilise
+          // les données de l'ancien document pour ne pas bloquer la connexion.
+          userData ??= Map<String, dynamic>.from(oldData)
+            ..['id'] = firebaseUid
+            ..['uId'] = firebaseUid;
+        } else {
+          // Aucun document Firestore → crée un profil minimal.
+          debugPrint('Aucun profil Firestore, création…');
+          final now = DateTime.now();
+          final newUser = UserModel(
+            uId: firebaseUid,
+            id: firebaseUid,
+            email: email,
+            fullName:
+                _firebaseAuth.currentUser?.displayName ?? 'Utilisateur',
+            role: UserRole.user,
+            fcmToken: '',
+            tokenUpdatedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          );
+          try {
+            await FirestoreService.createUser(newUser.toJson(),
+                uid: firebaseUid);
+          } catch (e) {
+            debugPrint('Erreur création profil: $e');
+          }
+          userData = await FirestoreService.getUser(firebaseUid);
           _currentUser = newUser;
         }
-      } else {
+      }
+
+      if (userData != null) {
         _currentUser = UserModel.fromJson(userData);
       }
 
-      // Cache user
+      if (_currentUser == null) {
+        _msg = 'Impossible de charger le profil utilisateur';
+        return false;
+      }
+
       await _cacheUser(_currentUser!);
-
-      // Setup notifications for the user
       await _setupUserNotifications();
-
       return true;
     } on FirebaseAuthException catch (e) {
       _msg = _getAuthErrorMessage(e.code);
