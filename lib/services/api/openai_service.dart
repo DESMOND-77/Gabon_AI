@@ -35,10 +35,13 @@ class OpenAiService {
         "deepseek/deepseek-r1-0528:free",
         "google/gemma-3-27b-it:free",
         "google/gemma-3-4b-it:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
+        "meta-llama/llama-3.1-70b-instruct",//m
         "meta-llama/llama-3.1-70b-instruct:free",
-        "meta-llama/llama-3.1-70b-instruct",
+        "meta-llama/llama-3.3-70b-instruct:free",
         "meta-llama/llama-3.2-3b-instruct:free",
+        "openrouter/fusion",//pass
+        "nvidia/nemotron-3.5-content-safety:free",//pass
+        "openrouter/free",//pass
       ];
     final res = await http.post(
       Uri.parse(baseUrl),

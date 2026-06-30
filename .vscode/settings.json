@@ -1,3 +1,4 @@
 {
-    "cmake.sourceDirectory": "/home/foxtrot/Documents/Abdou/gabonai/linux"
+    "cmake.sourceDirectory": "/home/foxtrot/Documents/Abdou/gabonai/linux",
+    "liveServer.settings.port": 5501
 }
