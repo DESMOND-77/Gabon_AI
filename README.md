@@ -1,159 +1,324 @@
-# Agent IA Gabon
+<div align="center">
 
-<p align="center">
-  <img src="assets/icons/app_logo.png" alt="Agent IA Gabon Logo" width="150"/>
-</p>
+<img src="assets/icons/app_logo.png" alt="Agent IA Gabon Logo" width="140"/>
 
-Agent IA Gabon (Gabon AI Agent) est un chatbot intelligent et sécurisé conçu pour centraliser
-les opportunités locales au Gabon, offrant des interactions personnalisées et une plateforme
-modérée pour les emplois, le logement, les services, et plus encore tout en garantissant la
-souveraineté des données.
+# 🇬🇦 Agent IA Gabon
 
-## Fonctionnalités
+### _Le chatbot intelligent qui centralise les opportunités locales au Gabon_
 
-- 🔐 **Authentification Firebase** - Connexion sécurisée avec email/mot de passe et Google Sign-In
-- 📊 **Base de données Firestore** - Stockage cloud pour utilisateurs, chats et catégories
-- 🤖 **Assistant IA intelligent** - Intégration OpenAI avec fallback vers un système de règles local
-- 📋 **Gestion des annonces** - Création, modification et modération d'annonces
-- 💬 **Chat en temps réel** - Discussions avec l'assistant IA et sauvegarde des sessions
-- 🎨 **Thèmes clair/sombre** - Support complet des deux modes
-- ♿ **Mise en cache locale** - Fonctionnement hors ligne avec SharedPreferences
-- 🏠 **Catégories d'annonces**:
-  - 💼 Emplois (Jobs)
-  - 🎓 Stages (Internships)
-  - 🏠 Logement (Housing)
-  - 🛠️ Services
-  - 🛒 Ventes (Sales)
+Marketplace modérée + assistant IA contextuel pour les emplois, le logement, les services et plus encore — avec messagerie privée acheteur ↔ vendeur et notifications temps réel.
 
-## Structure du projet
+<br/>
 
+<!-- Tech badges -->
+<img src="https://img.shields.io/badge/Flutter-3.6+-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter"/>
+<img src="https://img.shields.io/badge/Dart-3.6+-0175C2?style=for-the-badge&logo=dart&logoColor=white" alt="Dart"/>
+<img src="https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black" alt="Firebase"/>
+<img src="https://img.shields.io/badge/Node.js-Cloud_Functions-339933?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js"/>
+<img src="https://img.shields.io/badge/Material_Design_3-757575?style=for-the-badge&logo=materialdesign&logoColor=white" alt="Material Design 3"/>
+
+<br/>
+
+<!-- Repo badges -->
+<img src="https://img.shields.io/github/stars/DESMOND-77/Gabon_AI?style=flat-square&color=yellow" alt="Stars"/>
+<img src="https://img.shields.io/github/forks/DESMOND-77/Gabon_AI?style=flat-square&color=blue" alt="Forks"/>
+<img src="https://img.shields.io/github/issues/DESMOND-77/Gabon_AI?style=flat-square&color=red" alt="Issues"/>
+<img src="https://img.shields.io/github/issues-pr/DESMOND-77/Gabon_AI?style=flat-square&color=green" alt="Pull Requests"/>
+<img src="https://img.shields.io/github/last-commit/DESMOND-77/Gabon_AI?style=flat-square" alt="Last commit"/>
+<img src="https://img.shields.io/github/v/release/DESMOND-77/Gabon_AI?style=flat-square&color=orange" alt="Release"/>
+<img src="https://img.shields.io/badge/license-MIT-lightgrey?style=flat-square" alt="License"/>
+<img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"/>
+
+</div>
+
+---
+
+## 📑 Table des matières
+
+- [🇬🇦 Agent IA Gabon](#-agent-ia-gabon)
+    - [_Le chatbot intelligent qui centralise les opportunités locales au Gabon_](#le-chatbot-intelligent-qui-centralise-les-opportunités-locales-au-gabon)
+  - [📑 Table des matières](#-table-des-matières)
+  - [🎯 À propos](#-à-propos)
+  - [✨ Fonctionnalités](#-fonctionnalités)
+    - [🗂️ Catégories d'annonces](#️-catégories-dannonces)
+  - [📸 Captures d'écran](#-captures-décran)
+  - [🛠️ Stack technique](#️-stack-technique)
+  - [🏛️ Architecture](#️-architecture)
+  - [🚀 Démarrage rapide](#-démarrage-rapide)
+    - [Prérequis](#prérequis)
+    - [1️⃣ Cloner le dépôt](#1️⃣-cloner-le-dépôt)
+    - [2️⃣ Configurer Firebase](#2️⃣-configurer-firebase)
+    - [3️⃣ Installer les dépendances](#3️⃣-installer-les-dépendances)
+    - [4️⃣ Lancer l'application](#4️⃣-lancer-lapplication)
+    - [🧪 Tests \& qualité](#-tests--qualité)
+  - [📁 Structure du projet](#-structure-du-projet)
+  - [🔒 Sécurité Firestore](#-sécurité-firestore)
+  - [☁️ Cloud Functions](#️-cloud-functions)
+  - [🗺️ Feuille de route](#️-feuille-de-route)
+  - [🤝 Contribuer](#-contribuer)
+    - [Conventions](#conventions)
+  - [📄 Licence](#-licence)
+  - [👤 Auteur \& Remerciements](#-auteur--remerciements)
+
+---
+
+## 🎯 À propos
+
+**Agent IA Gabon** (Gabon AI Agent) est une application Flutter qui combine une **marketplace locale modérée** et un **assistant conversationnel IA**. Les utilisateurs publient et consultent des annonces (emplois, logement, services…), discutent avec un assistant qui connaît le contexte des annonces disponibles, et échangent en privé avec les offreurs — le tout dans le respect de la **souveraineté des données**.
+
+> 💡 L'assistant IA reste fonctionnel **hors ligne / sans clé API** grâce à un système de règles local de repli.
+
+---
+
+## ✨ Fonctionnalités
+
+| | Fonctionnalité | Description |
+| --- | --- | --- |
+| 🔐 | **Authentification Firebase** | Email/mot de passe + Google Sign-In, avec migration automatique vers le Firebase Auth UID |
+| 🤖 | **Assistant IA contextuel** | Réponses enrichies des annonces réelles (via OpenRouter), avec repli local |
+| 📋 | **Marketplace modérée** | Création, édition et modération d'annonces (panneau admin) |
+| 💬 | **Messagerie privée P2P** | Chat acheteur ↔ vendeur style WhatsApp, scoppé à une annonce |
+| 🔔 | **Notifications push** | FCM gérées exclusivement par Cloud Functions (nouvelles annonces, statut, messages) |
+| 🔄 | **Temps réel** | Streams Firestore — l'UI se met à jour automatiquement |
+| 🎨 | **Thèmes clair / sombre** | Support complet Material Design 3 |
+| 📴 | **Mode hors ligne** | Cache local (SharedPreferences) + persistance native Firestore |
+
+### 🗂️ Catégories d'annonces
+
+`💼 Emplois` · `🎓 Stages` · `🏠 Logement` · `🛠️ Services` · `🛒 Ventes`
+
+---
+
+## 📸 Captures d'écran
+
+> _À compléter — placez vos captures dans `assets/screenshots/` et référencez-les ici._
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center"><b>Chat IA</b></td>
+    <td align="center"><b>Annonces</b></td>
+    <td align="center"><b>Messagerie</b></td>
+  </tr>
+  <tr>
+    <td><img src="assets/screenshots/chat.png" width="200" alt="Chat IA"/></td>
+    <td><img src="assets/screenshots/feed.png" width="200" alt="Annonces"/></td>
+    <td><img src="assets/screenshots/messaging.png" width="200" alt="Messagerie"/></td>
+  </tr>
+</table>
+</div>
+
+---
+
+## 🛠️ Stack technique
+
+<div align="center">
+
+| Couche | Technologies |
+| --- | --- |
+| **Framework** | ![Flutter](https://img.shields.io/badge/-Flutter-02569B?logo=flutter&logoColor=white) ![Dart](https://img.shields.io/badge/-Dart-0175C2?logo=dart&logoColor=white) |
+| **State / Routing** | `provider` · `go_router` |
+| **Backend** | ![Firebase](https://img.shields.io/badge/-Firebase-FFCA28?logo=firebase&logoColor=black) Auth · Firestore · Cloud Messaging |
+| **Serverless** | ![Node.js](https://img.shields.io/badge/-Node.js-339933?logo=node.js&logoColor=white) Cloud Functions |
+| **IA** | OpenRouter API (`http`) + repli local |
+| **Notifications** | `firebase_messaging` · `flutter_local_notifications` |
+| **UI** | Material Design 3 · `google_fonts` |
+| **Stockage local** | `shared_preferences` |
+
+</div>
+
+---
+
+## 🏛️ Architecture
+
+```diagram
+┌─────────────────────────────────────────────────────────────┐
+│                      Flutter (Provider)                       │
+│                                                               │
+│  AuthService   ListingService   ChatService   PeerMessaging   │
+│      │              │                │               │        │
+└──────┼──────────────┼────────────────┼───────────────┼────────┘
+       │              │                │               │
+       ▼              ▼                ▼               ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      Firebase / Cloud                         │
+│   Auth   │   Firestore (streams)   │   Cloud Messaging        │
+│          │                         │         ▲                │
+│          └────────► Cloud Functions ────────►┘ (push only)    │
+└─────────────────────────────────────────────────────────────┘
 ```
-lib/
-├── core/                    # Configuration centrale
-│   ├── constants/           # Constantes de l'application
-│   ├── routes/             # Configuration des routes (GoRouter)
-│   ├── theme/              # Thèmes et styles
-│   └── utils/              # Utilitaires
-├── data/                    # Modèles de données
-│   └── models/             # Modèles (User, Listing, ChatMessage)
-├── presentation/           # Interface utilisateur
-│   ├── screens/            # Écrans (Auth, Home, Admin, Splash)
-│   └── widgets/            # Composants réutilisables (Cards, Sheets)
-└── services/               # Services métier
-    ├── api/                # API externes (OpenAI, Firebase)
-    ├── auth_service.dart   # Service d'authentification
-    ├── chat_service.dart   # Service de chat IA
-    └── listing_service.dart # Service de gestion des annonces
-```
 
-## Stack technique
+- **Source de vérité : Firestore.** `SharedPreferences` = cache hors ligne.
+- **Notifications push : 100 % Cloud Functions** — le client n'envoie jamais de notification à un autre appareil.
+- **Document `users` keyé par le Firebase Auth UID** — indispensable au fonctionnement des règles de sécurité.
 
-- **Framework**: Flutter 3.6+
-- **State Management**: Provider
-- **Routing**: GoRouter
-- **Backend**: Firebase (Auth, Firestore)
-- **AI**: OpenAI API (dart_openai)
-- **Storage**: SharedPreferences (cache local)
-- **UI**: Google Fonts, Material Design
+> 📖 Architecture détaillée dans [`CLAUDE.md`](CLAUDE.md).
 
-## Configuration
+---
+
+## 🚀 Démarrage rapide
 
 ### Prérequis
 
-- Flutter SDK 3.6+
-- Compte Firebase
-- Clé API OpenAI (optionnelle)
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) **3.6+** (Dart 3.6+)
+- Un compte [Firebase](https://console.firebase.google.com/)
+- (Optionnel) Une clé API OpenRouter / OpenAI
 
-### 1. Configuration Firebase
+### 1️⃣ Cloner le dépôt
 
-1. Créez un projet sur [Firebase Console](https://console.firebase.google.com/)
-2. Activez **Authentication** (Email/Password + Google)
-3. Activez **Firestore Database**
-4. Téléchargez `google-services.json` et placez-le dans `android/app/`
-5. Configurez les règles Firestore (voir `firestore.rules`)
+```bash
+git clone https://github.com/DESMOND-77/Gabon_AI.git
+cd Gabon_AI
+```
 
-### 2. Installation des dépendances
+### 2️⃣ Configurer Firebase
+
+1. Créez un projet sur la [Firebase Console](https://console.firebase.google.com/).
+2. Activez **Authentication** (Email/Password + Google).
+3. Activez **Firestore Database**.
+4. Placez `google-services.json` dans `android/app/` (et `GoogleService-Info.plist` dans `ios/Runner/` pour iOS).
+5. Déployez les règles : `firebase deploy --only firestore:rules --project <project-id>`.
+
+### 3️⃣ Installer les dépendances
 
 ```bash
 flutter pub get
 ```
 
-### 3. Configuration OpenAI (Optionnel)
-
-L'assistant IA fonctionne avec un système de règles intégré si aucune clé API n'est fournie.
-
-Pour activer OpenAI, définissez la clé lors du lancement:
+### 4️⃣ Lancer l'application
 
 ```bash
-# Development
-flutter run --dart-define=OPENAI_API_KEY=your_key_here
-
-# Release
-flutter build apk --dart-define=OPENAI_API_KEY=your_key_here
-```
-
-**Note**: La clé peut aussi être définie directement dans `main.dart` pour le développement.
-
-### 4. Lancer l'application
-
-```bash
-# Mode développement
+# Développement
 flutter run
 
-# Build APK
-flutter build apk
+# Avec injection de la clé IA (recommandé plutôt que le hardcoding)
+flutter run --dart-define=OPENAI_API_KEY=your_key_here
 
-# Build iOS
-flutter build ios
+# Builds
+flutter build apk      # Android
+flutter build ios      # iOS
 ```
 
-## Intégration OpenAI
+### 🧪 Tests & qualité
 
-Le chat assistant utilise l'API OpenAI pour fournir des réponses plus intelligentes et contextuelles. 
-Le code inclut un `OpenAiService` qui fait des appels HTTP vers l'endpoint de completion.
+```bash
+flutter test                 # Tous les tests
+flutter test test/widget_test.dart   # Un seul fichier
+flutter analyze              # Analyse statique
+```
 
-### Fonctionnement
+---
 
-1. Si une clé API OpenAI est fournie → Utilisation de l'API OpenAI
-2. Si aucune clé ou erreur → Fallback vers le système de règles local
+## 📁 Structure du projet
 
-### Personnalisation
+```tree
+lib/
+├── core/                       # Configuration centrale
+│   ├── constants/              # Constantes de l'application
+│   ├── routes/                 # GoRouter (app_router.dart)
+│   ├── theme/                  # Thèmes & styles
+│   └── utils/                  # Utilitaires (dates, etc.)
+├── data/
+│   └── models/                 # User, Listing, Conversation, PeerMessage…
+├── presentation/
+│   ├── screens/                # Auth, Home, Admin, Messaging, Splash
+│   └── widgets/                # Composants réutilisables (Cards, Sheets)
+└── services/                   # Logique métier
+    ├── api/                    # OpenRouter, Firebase
+    ├── notification/           # FCM + notifications locales
+    ├── auth_service.dart
+    ├── chat_service.dart
+    ├── listing_service.dart
+    └── peer_messaging_service.dart
+functions/                      # Cloud Functions (Node.js)
+firestore.rules                 # Règles de sécurité Firestore
+```
 
-Vous pouvez personnaliser le comportement de l'assistant dans `ChatService` en modifiant:
-- Le prompt système
-- La mémoire (listings, profil utilisateur, etc.)
-- Les paramètres de température et de tokens
+---
 
-## Règles de sécurité Firestore
+## 🔒 Sécurité Firestore
 
-Les règles de sécurité sont définies dans `firestore.rules`. Pour les déployer:
+Les règles (`firestore.rules`) sont entièrement verrouillées :
+
+- `isAdmin()` lit le rôle via `get(/users/$(request.auth.uid))` — fonctionne car **l'ID du document = Firebase Auth UID**.
+- **Annonces** : création en `status='pending'` uniquement ; seul un admin peut changer le `status`.
+- **Utilisateurs** : le champ `role` est immuable côté client (promotion admin via console/Admin SDK uniquement).
+- **Conversations** : lecture/écriture réservées aux participants ; `participantIds` immuable ; **pas de suppression dure** (soft delete via `deletedFor`) ; messages limités à 1–5000 caractères avec `senderId == auth.uid`.
 
 ```bash
 firebase deploy --only firestore:rules --project <project-id>
 ```
 
-## Modération
+---
 
-L'application inclut un panneau d'administration pour:
-- Approuver/Rejeter les annonces en attente
-- Gérer les utilisateurs
-- Surveiller le contenu
+## ☁️ Cloud Functions
 
-Accès: Route `/admin` (réservé aux administrateurs)
+| Fonction | Déclencheur | Rôle |
+| --- | --- | --- |
+| `onNewListing` | création `category/{id}` | Notifie les admins |
+| `onListingStatusUpdate` | update `category/{id}` | Notifie le créateur (+ `all_users` si approuvée) |
+| `onNewPeerMessage` | création `conversations/{id}/messages/{id}` | Notifie le destinataire (`type: peer_chat`) |
+| `cleanupOldNotifications` | planifiée (quotidienne) | Purge les notifications > 30 jours |
 
-## Entwicklung (English)
+```bash
+cd functions && npm install
+firebase deploy --only functions --project <project-id>
+```
 
-- Run on emulator/device: `flutter run`
-- Build APK: `flutter build apk`
-
-## Notes
-
-- L'assistant continue de fonctionner avec des règles simples hors ligne ou quand la clé OpenAI est manquante
-- Les données sont mises en cache localement pour une meilleure expérience utilisateur
-- Le projet respecte les principes de souveraineté des données
+> ⚠️ Le déploiement des Cloud Functions nécessite le plan **Blaze** (pay-as-you-go). Les règles Firestore se déploient sur le plan Spark gratuit.
 
 ---
 
-Développé avec ❤️ pour le Gabon
+## 🗺️ Feuille de route
 
-Profitez de la construction de votre expérience Agent IA Gabon!
+- [x] Authentification & migration Firebase Auth UID
+- [x] Marketplace + modération admin
+- [x] Assistant IA contextuel
+- [x] Messagerie privée P2P (temps réel, soft delete, badges non-lus)
+- [x] Notifications push via Cloud Functions
+- [ ] Images dans les annonces (Firebase Storage)
+- [ ] Recherche & filtres avancés
+- [ ] Internationalisation (FR / EN)
+- [ ] Tests d'intégration end-to-end
+
+---
+
+## 🤝 Contribuer
+
+Les contributions sont **les bienvenues** ! 🎉
+
+1. **Forkez** le projet
+2. Créez votre branche : `git checkout -b feature/ma-fonctionnalite`
+3. **Committez** : `git commit -m "feat: ajoute ma fonctionnalité"`
+4. **Poussez** : `git push origin feature/ma-fonctionnalite`
+5. Ouvrez une **Pull Request**
+
+### Conventions
+
+- Messages de commit au format [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`…).
+- Lancez `flutter analyze` avant de soumettre (0 erreur / 0 warning).
+- Les chaînes destinées à l'utilisateur sont en **français**.
+
+---
+
+## 📄 Licence
+
+Ce projet est distribué sous licence **MIT**. Voir le fichier [`LICENSE`](LICENSE) pour plus de détails.
+
+---
+
+## 👤 Auteur & Remerciements
+
+- **Auteur principal** — [@DESMOND-77](https://github.com/DESMOND-77)
+- Construit avec [Flutter](https://flutter.dev/) & [Firebase](https://firebase.google.com/)
+- Modèles IA via [OpenRouter](https://openrouter.ai/)
+
+<div align="center">
+
+---
+
+Développé avec ❤️ pour le **Gabon** 🇬🇦
+
+⭐ _Si ce projet vous est utile, pensez à lui laisser une étoile !_
+
+</div>
