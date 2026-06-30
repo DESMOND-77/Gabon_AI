@@ -34,6 +34,7 @@ class PeerMessagingService {
           .toList();
       list.sort(
           (a, b) => b.lastMessageUpdatedAt.compareTo(a.lastMessageUpdatedAt));
+      
       return list;
     });
   }
