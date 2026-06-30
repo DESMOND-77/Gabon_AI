@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gabonai/presentation/screens/auth/logo.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:gabonai/services/auth_service.dart';
@@ -23,7 +24,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirmPassword = true;
 
   @override
+  void initState() {
+    super.initState();
+    _passwordController.addListener(_onPasswordChanged);
+  }
+
+  void _onPasswordChanged() {
+    setState(() {}); // Rebuild the widget to update the progress bar
+  }
+
+  // Calculate password strength (0.0 to 1.0)
+  double _calculatePasswordStrength(String password) {
+    if (password.isEmpty) return 0.0;
+
+    double strength = 0.0;
+    
+    // Length bonus
+    if (password.length >= 8) strength += 0.2;
+    if (password.length >= 12) strength += 0.2;
+    
+    // Uppercase letter bonus
+    if (password.contains(RegExp(r'[A-Z]'))) strength += 0.2;
+    
+    // Lowercase letter bonus
+    if (password.contains(RegExp(r'[a-z]'))) strength += 0.1;
+    
+    // Digit bonus
+    if (password.contains(RegExp(r'[0-9]'))) strength += 0.1;
+    
+    // Special character bonus
+    if (password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) strength += 0.2;
+    
+    return strength.clamp(0.0, 1.0);
+  }
+
+  // Get color based on password strength
+  Color _getPasswordStrengthColor(double strength, ColorScheme colorScheme) {
+    if (strength < 0.4) {
+      return Colors.red;
+    } else if (strength < 0.7) {
+      return Colors.orange;
+    } else {
+      return Colors.green;
+    }
+  }
+
+  @override
   void dispose() {
+    _passwordController.removeListener(_onPasswordChanged);
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -32,29 +80,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  Future<void> _handleRegister() async {
-    if (!_formKey.currentState!.validate()) return;
+  // Future<void> _handleRegister() async {
+  //   if (!_formKey.currentState!.validate()) return;
 
-    final authService = context.read<AuthService>();
-    final success = await authService.register(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      fullName: _fullNameController.text.trim(),
-      phoneNumber: _phoneController.text.trim().isEmpty ? null : _phoneController.text.trim(),
-    );
+  //   final authService = context.read<AuthService>();
+  //   final success = await authService.register(
+  //     email: _emailController.text.trim(),
+  //     password: _passwordController.text,
+  //     fullName: _fullNameController.text.trim(),
+  //     phoneNumber: _phoneController.text.trim().isEmpty
+  //         ? null
+  //         : _phoneController.text.trim(),
+  //   );
 
-    if (mounted) {
-      if (success) {
-        context.go('/home');
-      } else {
-        // Use the error message from authService
-        final errorMsg = authService.msg ?? 'Cet email est déjà utilisé';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorMsg)),
-        );
-      }
-    }
-  }
+  //   if (mounted) {
+  //     if (success) {
+  //       context.go('/home');
+  //     } else {
+  //       // Use the error message from authService
+  //       final errorMsg = authService.msg ?? 'Cet email est déjà utilisé';
+  //       ScaffoldMessenger.of(context).showSnackBar(
+  //         SnackBar(content: Text(errorMsg)),
+  //       );
+  //     }
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -74,27 +124,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Hero(
-                tag: 'appLogo',
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    height: 72,
-                    width: 72,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHighest,
-                      border: Border.all(color: colorScheme.outline.withValues(alpha: 0.2)),
-                    ),
-                    child: Image.asset(AppAssets.appLogo, fit: BoxFit.cover),
-                  ),
-                ),
-              ),
+              buildLogo(context),
               const SizedBox(height: AppSpacing.md),
-              Text('Créer un compte', style: context.textStyles.headlineLarge, textAlign: TextAlign.center),
+              Text('Créer un compte',
+                  style: context.textStyles.headlineLarge,
+                  textAlign: TextAlign.center),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 'Rejoignez la communauté Gabon AI',
-                style: context.textStyles.bodyMedium?.withColor(colorScheme.onSurfaceVariant),
+                style: context.textStyles.bodyMedium
+                    ?.withColor(colorScheme.onSurfaceVariant),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -149,8 +188,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         labelText: 'Mot de passe',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          icon: Icon(_obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword),
                         ),
                       ),
                       obscureText: _obscurePassword,
@@ -158,21 +200,58 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Veuillez entrer un mot de passe';
                         }
-                        if (value.length < 6) {
-                          return 'Le mot de passe doit contenir au moins 6 caractères';
+                        // si le mot de passe ne contient pas de lettre majuscule
+                        if (!value.contains(RegExp(r'[A-Z]'))) {
+                          return 'Le mot de passe doit contenir au moins une lettre majuscule';
                         }
+                        // si le mot de passe ne contient pas de lettre minuscule
+                        if (!value.contains(RegExp(r'[a-z]'))) {
+                          return 'Le mot de passe doit contenir au moins une lettre minuscule';
+                        }
+                        // si le mot de passe ne contient pas de chiffre
+                        if (!value.contains(RegExp(r'[0-9]'))) {
+                          return 'Le mot de passe doit contenir au moins un chiffre';
+                        }
+                        // si le mot de passe ne contient pas de caractère spécial
+                        if (!value.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
+                          return 'Le mot de passe doit contenir au moins un caractère spécial';
+                        }
+                        // si le mot de passe est moins de 8 caractères
+                        if (value.length < 8) {
+                          return 'Le mot de passe doit contenir au moins 8 caractères';
+                        }
+
                         return null;
                       },
                     ),
                     const SizedBox(height: AppSpacing.md),
+                    // bar de progression de la force du mot de passe
+                    LinearProgressIndicator(
+                      value: _passwordController.text.isEmpty
+                          ? 0
+                          : _calculatePasswordStrength(_passwordController.text),
+                      backgroundColor: colorScheme.surfaceContainerHighest,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        _getPasswordStrengthColor(
+                            _calculatePasswordStrength(_passwordController.text),
+                            colorScheme),
+                      ),
+                    ),
+
+                    const SizedBox(height: AppSpacing.md),
+
                     TextFormField(
                       controller: _confirmPasswordController,
                       decoration: InputDecoration(
                         labelText: 'Confirmer le mot de passe',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          icon: Icon(_obscureConfirmPassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                          onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+                          icon: Icon(_obscureConfirmPassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () => setState(() =>
+                              _obscureConfirmPassword =
+                                  !_obscureConfirmPassword),
                         ),
                       ),
                       obscureText: _obscureConfirmPassword,
@@ -188,12 +267,41 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       width: double.infinity,
                       height: 52,
                       child: ElevatedButton(
-                        onPressed: authService.isLoading ? null : _handleRegister,
+                        onPressed: authService.isLoading
+                            ? null
+                            : () async {
+                                if (!_formKey.currentState!.validate()) return;
+
+                                final authService = context.read<AuthService>();
+                                final success = await authService.register(
+                                  email: _emailController.text.trim(),
+                                  password: _passwordController.text,
+                                  fullName: _fullNameController.text.trim(),
+                                  phoneNumber:
+                                      _phoneController.text.trim().isEmpty
+                                          ? null
+                                          : _phoneController.text.trim(),
+                                );
+
+                                if (mounted) {
+                                  if (success) {
+                                    context.go('/home');
+                                  } else {
+                                    // Use the error message from authService
+                                    final errorMsg = authService.msg ??
+                                        'Cet email est déjà utilisé';
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(errorMsg)),
+                                    );
+                                  }
+                                }
+                              },
                         child: authService.isLoading
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               )
                             : const Text('S\'inscrire'),
                       ),
@@ -202,7 +310,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text('Déjà un compte? ', style: context.textStyles.bodyMedium),
+                        Text('Déjà un compte? ',
+                            style: context.textStyles.bodySmall),
                         TextButton(
                           onPressed: () => context.go('/login'),
                           child: const Text('Se connecter'),
@@ -219,4 +328,3 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-

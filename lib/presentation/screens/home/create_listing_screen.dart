@@ -58,12 +58,14 @@ class _CreateListingScreenState extends State<CreateListingScreen> {
     if (mounted) {
       if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Annonce créée! En attente d\'approbation.')),
+          const SnackBar(content: Text('Annonce crée! En attente d\'approbation.'),
+          backgroundColor:  Colors.green,),
         );
         _resetForm();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Erreur lors de la création de l\'annonce')),
+          const SnackBar(content: Text('Erreur lors de la création de l\'annonce'),
+          backgroundColor: Colors.red,),
         );
       }
     }

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:gabonai/core/constants/app_constants.dart';
+import 'package:gabonai/presentation/screens/auth/logo.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
-// import 'package:gabonai/core/theme/app_theme.dart';
 import 'package:gabonai/core/theme/app_spacing.dart';
 import 'package:gabonai/core/theme/app_colors.dart';
 import 'package:gabonai/core/routes/app_router.dart';
 import 'package:gabonai/services/auth_service.dart';
-
-import 'package:gabonai/core/theme/app_typography.dart';
 
 /// Splash screen that handles initial authentication check
 /// and redirects to the appropriate screen based on auth state
@@ -50,7 +49,7 @@ class _SplashScreenState extends State<SplashScreen> {
       _authService.removeListener(_onAuthChanged);
 
       // Small delay for smooth transition
-      Future.delayed(const Duration(milliseconds: 300), () {
+      Future.delayed(const Duration(milliseconds: 100), () {
         if (mounted) {
           if (_authService.isLoggedIn) {
             context.go(AppRoutes.home);
@@ -72,7 +71,6 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     final isDarkMode = Theme.of(context).brightness == Brightness.dark;
-    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -95,11 +93,12 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               // App Logo
               Container(
-                width: 120,
-                height: 120,
+                // width: 120,
+                // height: 120,
                 decoration: BoxDecoration(
                   color: isDarkMode
                       ? DarkModeColors.darkPrimary
@@ -116,31 +115,16 @@ class _SplashScreenState extends State<SplashScreen> {
                     ),
                   ],
                 ),
-                child: Hero(
-                  tag: 'appLogo',
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(22),
-                    child: Container(
-                      height: 288,
-                      width: 288,
-                      decoration: BoxDecoration(
-                        color: colorScheme.surfaceContainerHighest,
-                        border: Border.all(
-                            color: colorScheme.outline.withValues(alpha: 0.2)),
-                      ),
-                      child: Image.asset(AppAssets.appLogo, fit: BoxFit.cover),
-                    ),
-                  ),
-                ),
+                child: buildLogo(context),
               ),
 
               const SizedBox(height: AppSpacing.xl),
 
               // App Name
               Text(
-                'AI Agent Gabon',
+                AppConstants.appName,
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
+                      // fontWeight: FontWeight.bold,
                       color: isDarkMode
                           ? DarkModeColors.darkOnSurface
                           : LightModeColors.lightOnSurface,
@@ -151,12 +135,13 @@ class _SplashScreenState extends State<SplashScreen> {
 
               // Tagline
               Text(
-                'Votre assistant intelligent',
+                AppConstants.appDescription,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: isDarkMode
                           ? DarkModeColors.darkOnSurfaceVariant
                           : LightModeColors.lightOnSurfaceVariant,
                     ),
+                textAlign: TextAlign.center,
               ),
 
               const SizedBox(height: AppSpacing.xxl),

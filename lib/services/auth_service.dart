@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
+import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 import 'package:gabonai/data/models/user_model.dart';
 import 'package:gabonai/core/constants/app_constants.dart';
 
@@ -16,6 +16,12 @@ class AuthService extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isLoggedIn => _currentUser != null;
   bool get isAdmin => _currentUser?.role == UserRole.admin;
+
+  /// Le Firebase Auth UID en direct (== `request.auth.uid` dans les règles
+  /// Firestore). À privilégier sur `currentUser.id` pour toute requête soumise
+  /// aux règles de sécurité, car le profil mis en cache peut être obsolète.
+  String? get firebaseUid =>
+      _firebaseAuth.currentUser?.uid ?? _currentUser?.id;
 
   // Firebase Auth Service instance
   final FirebaseAuthService _firebaseAuth = FirebaseAuthService();
@@ -31,14 +37,34 @@ class AuthService extends ChangeNotifier {
       // First, try to load cached user from SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       final userJson = prefs.getString(AppConstants.cachedUser);
-      
+
       if (userJson != null) {
         _currentUser = UserModel.fromJson(json.decode(userJson));
         debugPrint('Loaded user from cache: ${_currentUser?.email}');
-        
       }
 
-      // Check Firebase auth state
+      // Listen to Firebase auth state changes to properly handle web/mobile sessions
+      // This is especially important for web where page refresh resets the state
+      _firebaseAuth.authStateChanges.listen((firebaseUser) async {
+        if (firebaseUser != null) {
+          // User is logged in with Firebase Auth, sync with Firestore
+          debugPrint(
+              'Firebase auth state changed: User logged in - ${firebaseUser.uid}');
+          try {
+            await _syncWithFirestore(firebaseUser.uid);
+          } catch (e) {
+            debugPrint('Failed to sync with Firestore: $e');
+          }
+        } else {
+          // Firebase auth state is null - user is not logged in
+          // Only clear local user if we're not in the middle of a login flow
+          debugPrint('Firebase auth state: User not logged in');
+          // Note: We don't clear _currentUser here to allow for offline/cached access
+          // The Firebase check is additional verification
+        }
+      });
+
+      // Also check current Firebase user immediately (for non-web platforms)
       final firebaseUser = _firebaseAuth.currentUser;
       if (firebaseUser != null) {
         // User is logged in with Firebase Auth, sync with Firestore
@@ -46,6 +72,12 @@ class AuthService extends ChangeNotifier {
           await _syncWithFirestore(firebaseUser.uid);
         } catch (e) {
           debugPrint('Failed to sync with Firestore: $e');
+        }
+      } else {
+        // For web: Check if we have a cached user but no Firebase session
+        // This can happen after page refresh - we need to wait for auth state
+        if (_currentUser != null) {
+          debugPrint('Cached user exists but Firebase session not ready yet');
         }
       }
     } catch (e) {
@@ -73,7 +105,8 @@ class AuthService extends ChangeNotifier {
   Future<void> _cacheUser(UserModel user) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(AppConstants.cachedUser, json.encode(user.toJson()));
+      await prefs.setString(
+          AppConstants.cachedUser, json.encode(user.toJson()));
     } catch (e) {
       debugPrint('Failed to cache user: $e');
     }
@@ -115,29 +148,41 @@ class AuthService extends ChangeNotifier {
         return false;
       }
 
-      // Create user document in Firestore
+      if (firebaseUid == null) {
+        _msg = 'Erreur lors de la création du compte';
+        return false;
+      }
+
+      // Le document Firestore utilise le Firebase Auth UID comme clé.
+      // Cela est indispensable pour que les règles Firestore puissent
+      // vérifier le rôle via request.auth.uid.
       final now = DateTime.now();
       final newUser = UserModel(
-        id: firebaseUid ?? const Uuid().v4(),
+        uId: firebaseUid,
+        id: firebaseUid,
         email: email,
         fullName: fullName,
         phoneNumber: phoneNumber,
-        role: email == 'admin@gabon.ai' ? UserRole.admin : UserRole.user,
+        role: UserRole.user,
+        fcmToken: '',
+        tokenUpdatedAt: now,
         createdAt: now,
         updatedAt: now,
       );
 
-      // Save to Firestore
       try {
-        await FirestoreService.createUser(newUser.toJson());
+        await FirestoreService.createUser(newUser.toJson(), uid: firebaseUid);
       } catch (e) {
         debugPrint('Failed to create user in Firestore: $e');
       }
 
-      // Cache locally
-      _currentUser = newUser;
-      await _cacheUser(newUser);
-      
+      final userData = await FirestoreService.getUser(firebaseUid);
+      _currentUser = userData != null
+          ? UserModel.fromJson(userData)
+          : newUser;
+
+      await _cacheUser(_currentUser!);
+      await _setupUserNotifications();
       return true;
     } catch (e) {
       debugPrint('Registration error: $e');
@@ -156,44 +201,77 @@ class AuthService extends ChangeNotifier {
       _msg = null;
       notifyListeners();
 
-      // Try Firebase Auth login
-      try {
-        await _firebaseAuth.loginWithEmailAndPassword(email, password);
-      } on FirebaseAuthException catch (e) {
-        _msg = _getAuthErrorMessage(e.code);
-        return false;
-      }
+      await _firebaseAuth.loginWithEmailAndPassword(email, password);
+      final firebaseUid = _firebaseAuth.currentUser!.uid;
 
-      // Get user from Firestore
-      final userData = await FirestoreService.getUserByEmail(email);
-      
+      // 1. Cherche d'abord le document par Firebase Auth UID (nouveau système).
+      Map<String, dynamic>? userData =
+          await FirestoreService.getUser(firebaseUid);
+
       if (userData == null) {
-        // User exists in Firebase Auth but not in Firestore - create document
-        debugPrint('User not in Firestore, creating document...');
-        final newUser = UserModel(
-          id: _firebaseAuth.currentUser?.uid ?? const Uuid().v4(),
-          email: email,
-          fullName: _firebaseAuth.currentUser?.displayName ?? 'User',
-          role: email == 'admin@gabon.ai' ? UserRole.admin : UserRole.user,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
-        
-        try {
-          await FirestoreService.createUser(newUser.toJson());
-          _currentUser = newUser;
-        } catch (e) {
-          debugPrint('Failed to create user in Firestore: $e');
-          // Still allow login with basic info
+        // 2. Compte ancien (ID auto-généré) → migration automatique.
+        final oldData = await FirestoreService.getUserByEmail(email);
+
+        if (oldData != null) {
+          // Recrée le document avec le Firebase Auth UID comme clé.
+          // Le rôle (admin ou user) de l'ancien document est préservé.
+          debugPrint('Migration du compte vers Firebase Auth UID…');
+          final migrated = Map<String, dynamic>.from(oldData)
+            ..remove('Uid')
+            ..remove('Ud')
+            ..['id'] = firebaseUid
+            ..['uId'] = firebaseUid;
+
+          try {
+            await FirestoreService.createUser(migrated, uid: firebaseUid);
+          } catch (e) {
+            debugPrint('Erreur migration: $e');
+          }
+          userData = await FirestoreService.getUser(firebaseUid);
+
+          // Si la migration a échoué (Firestore rules, réseau, etc.), on utilise
+          // les données de l'ancien document pour ne pas bloquer la connexion.
+          userData ??= Map<String, dynamic>.from(oldData)
+            ..['id'] = firebaseUid
+            ..['uId'] = firebaseUid;
+        } else {
+          // Aucun document Firestore → crée un profil minimal.
+          debugPrint('Aucun profil Firestore, création…');
+          final now = DateTime.now();
+          final newUser = UserModel(
+            uId: firebaseUid,
+            id: firebaseUid,
+            email: email,
+            fullName:
+                _firebaseAuth.currentUser?.displayName ?? 'Utilisateur',
+            role: UserRole.user,
+            fcmToken: '',
+            tokenUpdatedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          );
+          try {
+            await FirestoreService.createUser(newUser.toJson(),
+                uid: firebaseUid);
+          } catch (e) {
+            debugPrint('Erreur création profil: $e');
+          }
+          userData = await FirestoreService.getUser(firebaseUid);
           _currentUser = newUser;
         }
-      } else {
+      }
+
+      if (userData != null) {
         _currentUser = UserModel.fromJson(userData);
       }
 
-      // Cache user
+      if (_currentUser == null) {
+        _msg = 'Impossible de charger le profil utilisateur';
+        return false;
+      }
+
       await _cacheUser(_currentUser!);
-      
+      await _setupUserNotifications();
       return true;
     } on FirebaseAuthException catch (e) {
       _msg = _getAuthErrorMessage(e.code);
@@ -208,14 +286,38 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Setup notifications for the logged in user
+  Future<void> _setupUserNotifications() async {
+    if (_currentUser == null) return;
+
+    try {
+      final notificationService = NotificationService();
+
+      // Save FCM token to Firestore
+      await notificationService.saveUserToken(_currentUser!.uId);
+
+      // Subscribe to notification topics based on role
+      await notificationService.subscribeUserToTopics(_currentUser!.role);
+
+      debugPrint('User notifications setup completed');
+    } catch (e) {
+      debugPrint('Error setting up user notifications: $e');
+    }
+  }
+
   /// Logout - clear cache and sign out from Firebase
   Future<void> logout() async {
     try {
       await _firebaseAuth.logout();
-      
+
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(AppConstants.cachedUser);
-      
+      await prefs.remove(AppConstants.chatMessagesKey);
+      await prefs.remove(AppConstants.listingsKey);
+      await prefs.remove(AppConstants.cachedChats);
+      await prefs.remove(AppConstants.chatMessagesKey);
+      await prefs.clear();
+
       _currentUser = null;
       _msg = null;
       notifyListeners();
@@ -260,7 +362,7 @@ class AuthService extends ChangeNotifier {
       // Update local cache
       _currentUser = updatedUser;
       await _cacheUser(updatedUser);
-      
+
       return true;
     } catch (e) {
       debugPrint('Failed to update user: $e');
@@ -296,9 +398,9 @@ class AuthService extends ChangeNotifier {
       // Clear cache
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(AppConstants.cachedUser);
-      
+
       _currentUser = null;
-      
+
       return true;
     } catch (e) {
       debugPrint('Failed to delete account: $e');
@@ -314,9 +416,37 @@ class AuthService extends ChangeNotifier {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email);
       return true;
+    } on FirebaseAuthException catch (e) {
+      debugPrint('Failed to send reset email: $e');
+      _msg = _getAuthErrorMessage(e.code);
+      return false;
     } catch (e) {
       debugPrint('Failed to send reset email: $e');
+      _msg = 'Erreur lors de l\'envoi de l\'email de réinitialisation';
       return false;
+    }
+  }
+
+  /// Change password for currently logged in user
+  /// Note: This requires recent authentication. If user hasn't logged in recently,
+  /// they may need to re-authenticate.
+  Future<bool> changePassword(String newPassword) async {
+    try {
+      _isLoading = true;
+      _msg = null;
+      notifyListeners();
+
+      await _firebaseAuth.updatePassword(newPassword);
+
+      return true;
+    } catch (e) {
+      debugPrint('Failed to change password: $e');
+      _msg =
+          'Erreur lors du changement de mot de passe. Vous devrez peut-être vous reconnecter.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
   }
 
@@ -350,14 +480,23 @@ class AuthService extends ChangeNotifier {
     return switch (code) {
       'user-disabled' => 'Compte désactivé',
       'invalid-email' => 'Email invalide',
-      'wrong-password' => 'Mot de passe invalide',
-      'user-not-found' => 'Compte inexistant',
+      'invalid-credential' => 'Email ou mot de passe incorrect',
+      'wrong-password' => 'Mot de passe incorrect',
+      'user-not-found' => 'Aucun compte trouvé avec cet email',
       'email-already-in-use' => 'Cet email est déjà utilisé',
       'weak-password' => 'Le mot de passe est trop faible',
       'operation-not-allowed' => 'Opération non autorisée',
-      'network-request-failed' => 'Erreur réseau',
+      'network-request-failed' => 'Erreur de connexion réseau',
+      'too-many-requests' => 'Trop de tentatives. Veuillez réessayer plus tard',
+      'credential-already-in-use' =>
+        'Ce compte est déjà utilisé par un autre utilisateur',
+      'account-exists-with-different-credential' =>
+        'Un compte existe avec ces identifiants différents',
+      'requires-recent-login' =>
+        'Veuillez vous reconnecter pour effectuer cette action',
+      'popup-closed-by-user' => 'Authentification annulée par l\'utilisateur',
+      'cancelled-popup-request' => 'Authentification annulée',
       _ => 'Erreur: $code',
     };
   }
 }
-

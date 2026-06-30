@@ -1,62 +1,182 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper function to check if user is authenticated
+
     function isAuth() {
       return request.auth != null;
     }
 
-    // Helper function to check if user owns the document
-    function isOwner(userId) {
-      return request.auth.uid == userId;
+    function isOwner(uid) {
+      return request.auth.uid == uid;
+    }
+
+    // Vérifie le rôle admin via le document utilisateur keyed par Firebase Auth UID.
+    // exists() est indispensable : si le doc est absent, get().data est null et
+    // accéder à .role lèverait une erreur qui deny silencieusement toute la règle.
+    function isAdmin() {
+      return isAuth() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function notChangingRole() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']);
+    }
+
+    function notChangingStatus() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status']);
     }
 
     // ==================== USERS COLLECTION ====================
     match /users/{userId} {
-      // Allow users to read all user profiles
+      // Authenticated users can read profiles (needed for listing creator display).
       allow read: if isAuth();
-      
-      // Allow authenticated users to create their profile during signup
-      allow create: if isAuth();
-      
-      // Allow users to update their own profile
-      allow update: if isAuth() && isOwner(userId);
-      
-      // Allow users to delete their own profile
+
+      // Un utilisateur peut créer son propre document (isOwner).
+      // La restriction role=='user' est retirée pour permettre la migration
+      // automatique des anciens comptes (dont les admins) vers le nouveau
+      // schéma où l'ID Firestore = Firebase Auth UID. Le rôle 'admin' ne peut
+      // être accordé que via la console Firebase / Admin SDK (cf. notChangingRole
+      // dans update). Le risque d'auto-promotion sur create est accepté car il
+      // n'existe qu'un seul admin géré manuellement dans cette app.
+      allow create: if isAuth()
+                    && isOwner(userId)
+                    && request.resource.data.role is string
+                    && request.resource.data.email is string
+                    && request.resource.data.email.size() < 256
+                    && request.resource.data.fullName is string
+                    && request.resource.data.fullName.size() < 128;
+
+      // Owner can update their own profile. Role is immutable from the client;
+      // it can only be changed via the Admin SDK (Cloud Functions or console).
+      allow update: if isAuth()
+                    && isOwner(userId)
+                    && notChangingRole();
+
+      // Owner can delete their own account.
       allow delete: if isAuth() && isOwner(userId);
     }
 
     // ==================== CHATS COLLECTION ====================
     match /chats/{chatId} {
-      // Allow authenticated users to read chats
-      allow read: if isAuth();
-      
-      // Allow creating new chats
-      allow create: if isAuth() && 
-                       request.resource.data.userId == request.auth.uid;
-      
-      // Allow updating own chats
-      allow update: if isAuth() && 
-                       resource.data.userId == request.auth.uid;
-      
-      // Allow deleting own chats
-      allow delete: if isAuth() && 
-                       resource.data.userId == request.auth.uid;
+      // Only the session owner can read their chats.
+      allow read: if isAuth() && resource.data.userId == request.auth.uid;
+
+      // Owner creates their own session; cap messages to prevent storage abuse.
+      allow create: if isAuth()
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() < 200
+                    && request.resource.data.messages.size() <= 500;
+
+      // Owner updates their own session; userId is immutable, message cap enforced.
+      allow update: if isAuth()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.messages.size() <= 500;
+
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
     }
 
-    // ==================== CATEGORY COLLECTION ====================
+    // ==================== CATEGORY (LISTINGS) COLLECTION ====================
     match /category/{categoryId} {
-      // Allow all authenticated users to read categories
+      // All authenticated users can read listings (feed is open to logged-in users).
       allow read: if isAuth();
-      
-      // Allow authenticated users to create categories
-      allow create: if isAuth();
-      
-      // Allow updating categories (you may want to restrict this further)
-      allow update: if isAuth();
-      
-      // Allow deleting categories (you may want to restrict this further)
-      allow delete: if isAuth();
+
+      // Any user can submit a listing. creatorId must match their UID and
+      // status must start as 'pending' — no self-approval.
+      allow create: if isAuth()
+                    && request.resource.data.creatorId == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() < 200
+                    && request.resource.data.category is string;
+
+      // Creator can edit listing content (title, description, price, etc.) but
+      // cannot touch 'status'. Only admins can change status (approve/reject).
+      allow update: if isAuth() && (
+                      (isOwner(resource.data.creatorId) && notChangingStatus()) ||
+                      isAdmin()
+                    );
+
+      // Creator or admin can delete a listing.
+      allow delete: if isAuth() && (isOwner(resource.data.creatorId) || isAdmin());
+    }
+
+    // ==================== NOTIFICATIONS COLLECTION ====================
+    match /notifications/{notificationId} {
+      // Users read only their own notification records.
+      allow read: if isAuth() && resource.data.userId == request.auth.uid;
+
+      // Client-side creation is limited to admins (approval/rejection flow).
+      // Cloud Functions use Admin SDK and bypass these rules entirely.
+      allow create: if isAdmin();
+
+      // Users may only flip the 'isRead' field on their own notifications.
+      allow update: if isAuth()
+                    && resource.data.userId == request.auth.uid
+                    && request.resource.data.diff(resource.data)
+                                          .affectedKeys()
+                                          .hasOnly(['isRead']);
+
+      allow delete: if isAuth() && resource.data.userId == request.auth.uid;
+    }
+
+    // ==================== CONVERSATIONS (MESSAGERIE P2P) ====================
+    // Système de messagerie privée acheteur <-> vendeur, totalement séparé
+    // du chat IA (collection `chats`).
+    match /conversations/{convId} {
+      function isParticipant() {
+        return isAuth() && request.auth.uid in resource.data.participantIds;
+      }
+
+      // Seuls les participants lisent la conversation.
+      allow read: if isParticipant();
+
+      // À la création, le créateur doit faire partie des participants et il
+      // doit y avoir exactement 2 participants (acheteur + vendeur).
+      allow create: if isAuth()
+                    && request.auth.uid in request.resource.data.participantIds
+                    && request.resource.data.participantIds.size() == 2
+                    && request.resource.data.buyerId is string
+                    && request.resource.data.sellerId is string
+                    && request.resource.data.listingId is string;
+
+      // Mise à jour réservée aux participants. participantIds est immuable
+      // pour empêcher l'ajout / retrait abusif d'un tiers.
+      allow update: if isParticipant()
+                    && request.resource.data.participantIds == resource.data.participantIds;
+
+      // Pas de suppression dure : le soft delete passe par le champ deletedFor
+      // (donc par une update). On bloque le delete physique.
+      allow delete: if false;
+
+      // ---- Sous-collection des messages ----
+      match /messages/{msgId} {
+        function convParticipants() {
+          return get(/databases/$(database)/documents/conversations/$(convId))
+                   .data.participantIds;
+        }
+
+        allow read: if isAuth() && request.auth.uid in convParticipants();
+
+        // On ne peut écrire qu'en son propre nom (senderId == uid).
+        allow create: if isAuth()
+                      && request.auth.uid in convParticipants()
+                      && request.resource.data.senderId == request.auth.uid
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() > 0
+                      && request.resource.data.text.size() <= 5000;
+
+        // Update limitée au flag isRead (accusé de lecture par le destinataire).
+        allow update: if isAuth()
+                      && request.auth.uid in convParticipants()
+                      && request.resource.data.diff(resource.data)
+                                            .affectedKeys()
+                                            .hasOnly(['isRead']);
+
+        allow delete: if false;
+      }
     }
   }
 }

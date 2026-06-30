@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import 'package:gabonai/data/models/listing_model.dart';
+import 'package:gabonai/core/routes/app_router.dart';
 import 'package:gabonai/core/theme/app_spacing.dart';
 import 'package:gabonai/core/theme/app_typography.dart';
 import 'package:gabonai/core/utils/date_utils.dart' as utils;
+import 'package:gabonai/presentation/widgets/auto_scrolling_text.dart';
+import 'package:gabonai/services/auth_service.dart';
+import 'package:gabonai/services/peer_messaging_service.dart';
 
 class ListingCard extends StatelessWidget {
   final ListingModel listing;
@@ -160,9 +166,10 @@ class ListingCard extends StatelessWidget {
                 children: [
                   Icon(Icons.location_on, size: 20, color: colorScheme.primary),
                   const SizedBox(width: 6),
-                  Text(
-                    listing.location,
-                    style: context.textStyles.bodyLarge?.withColor(colorScheme.primary),
+                  Expanded(
+                    child: AutoScrollingText(text:listing.location,
+                      style: context.textStyles.bodyLarge?.withColor(colorScheme.primary),
+                    ),
                   ),
                 ],
               ),
@@ -217,9 +224,76 @@ class ListingCard extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.lg),
+              _ContactSellerButton(listing: listing),
+              const SizedBox(height: AppSpacing.md),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Bouton "Contacter l'offreur" affiché dans la fiche d'une annonce.
+/// Masqué si l'utilisateur courant est le créateur de l'annonce.
+class _ContactSellerButton extends StatefulWidget {
+  final ListingModel listing;
+  const _ContactSellerButton({required this.listing});
+
+  @override
+  State<_ContactSellerButton> createState() => _ContactSellerButtonState();
+}
+
+class _ContactSellerButtonState extends State<_ContactSellerButton> {
+  bool _loading = false;
+
+  Future<void> _contact() async {
+    final auth = context.read<AuthService>();
+    final messaging = context.read<PeerMessagingService>();
+    final currentUser = auth.currentUser;
+    if (currentUser == null) return;
+
+    setState(() => _loading = true);
+    try {
+      final conversationId = await messaging.getOrCreateConversation(
+        listing: widget.listing,
+        currentUser: currentUser,
+      );
+      if (!mounted) return;
+      // Ferme la bottom sheet puis ouvre la conversation.
+      Navigator.pop(context);
+      context.push(AppRoutes.conversationPath(conversationId));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d\'ouvrir la discussion')),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentUser = context.read<AuthService>().currentUser;
+    // L'offreur ne se contacte pas lui-même.
+    if (currentUser == null || currentUser.id == widget.listing.creatorId) {
+      return const SizedBox.shrink();
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: _loading ? null : _contact,
+        icon: _loading
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.chat_bubble_outline),
+        label: Text(_loading ? 'Ouverture…' : 'Contacter l\'offreur'),
       ),
     );
   }

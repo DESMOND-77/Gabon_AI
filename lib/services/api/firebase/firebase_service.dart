@@ -1,6 +1,3 @@
-// Firebase Service
-// Firebase backend integration with Firestore CRUD operations
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -29,7 +26,7 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('category').doc(id).get();
       if (!doc.exists) return null;
-      return {'id': doc.id, ...doc.data()!};
+      return {'Fid': doc.id, ...doc.data()!};
     } catch (e) {
       debugPrint('Error getting category: $e');
       rethrow;
@@ -40,7 +37,9 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllCategories() async {
     try {
       final snapshot = await _firestore.collection('category').get();
-      return snapshot.docs.map((doc) => {'Fid': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Fid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting all categories: $e');
       rethrow;
@@ -70,6 +69,16 @@ class FirestoreService {
     }
   }
 
+  /// Stream temps réel sur la collection category.
+  /// Émet une nouvelle liste à chaque modification Firestore.
+  static Stream<List<Map<String, dynamic>>> getCategoryStream() {
+    return _firestore.collection('category').snapshots().map(
+          (snapshot) => snapshot.docs
+              .map((doc) => {'Fid': doc.id, ...doc.data()})
+              .toList(),
+        );
+  }
+
   // ==================== CHATS COLLECTION ====================
 
   /// Create a new chat document
@@ -89,7 +98,7 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('chats').doc(id).get();
       if (!doc.exists) return null;
-      return {'id': doc.id, ...doc.data()!};
+      return {'Cid': doc.id, ...doc.data()!};
     } catch (e) {
       debugPrint('Error getting chat: $e');
       rethrow;
@@ -100,9 +109,28 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllChats() async {
     try {
       final snapshot = await _firestore.collection('chats').get();
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Cid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting all chats: $e');
+      rethrow;
+    }
+  }
+
+  /// Get chats filtered by userId
+  static Future<List<Map<String, dynamic>>> getChatsByUserId(
+      String userId) async {
+    try {
+      final snapshot = await _firestore
+          .collection('chats')
+          .where('userId', isEqualTo: userId)
+          .get();
+      return snapshot.docs
+          .map((doc) => {'Cid': doc.id, ...doc.data()})
+          .toList();
+    } catch (e) {
+      debugPrint('Error getting chats by userId: $e');
       rethrow;
     }
   }
@@ -131,12 +159,14 @@ class FirestoreService {
 
   // ==================== USERS COLLECTION ====================
 
-  /// Create a new user document
-  /// Returns the generated document ID
-  static Future<String?> createUser(Map<String, dynamic> data) async {
+  /// Crée ou remplace un document utilisateur.
+  /// [uid] doit être le Firebase Auth UID pour que les règles Firestore
+  /// puissent retrouver le document via request.auth.uid.
+  static Future<String> createUser(Map<String, dynamic> data,
+      {required String uid}) async {
     try {
-      final docRef = await _firestore.collection('users').add(data);
-      return docRef.id;
+      await _firestore.collection('users').doc(uid).set(data);
+      return uid;
     } catch (e) {
       debugPrint('Error creating user: $e');
       rethrow;
@@ -148,7 +178,7 @@ class FirestoreService {
     try {
       final doc = await _firestore.collection('users').doc(id).get();
       if (!doc.exists) return null;
-      return {'id': doc.id, ...doc.data()!};
+      return {'Uid': doc.id, ...doc.data()!};
     } catch (e) {
       debugPrint('Error getting user: $e');
       rethrow;
@@ -159,7 +189,9 @@ class FirestoreService {
   static Future<List<Map<String, dynamic>>> getAllUsers() async {
     try {
       final snapshot = await _firestore.collection('users').get();
-      return snapshot.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList();
+      return snapshot.docs
+          .map((doc) => {'Uid': doc.id, ...doc.data()})
+          .toList();
     } catch (e) {
       debugPrint('Error getting all users: $e');
       rethrow;
@@ -177,7 +209,8 @@ class FirestoreService {
 
       if (snapshot.docs.isEmpty) return null;
       final doc = snapshot.docs.first;
-      return {'id': doc.id, ...doc.data()};
+      debugPrint(doc.id);
+      return {'Ud': doc.id, ...doc.data()};
     } catch (e) {
       debugPrint('Error getting user by email: $e');
       rethrow;
@@ -260,6 +293,8 @@ class FirebaseAuthService {
   Future<void> sendPasswordResetEmail(String email) async {
     try {
       await _firebaseAuth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      debugPrint("$e");
     } catch (e) {
       debugPrint("Firebase forgotPassword error: $e");
       rethrow;
@@ -343,29 +378,5 @@ class FirebaseAuthService {
   /// Ensure Google Sign-In is initialized
   Future<void> ensureInitialized() {
     return GoogleSignInPlatform.instance.init(const InitParameters());
-  }
-}
-
-/// Firebase Storage operations (placeholder for future implementation)
-class FirebaseStorageService {
-  /// Upload file
-  Future<String?> uploadFile(String path, List<int> bytes) async {
-    // TODO: Implement actual Firebase storage upload
-    debugPrint("Firebase uploadFile: $path");
-    return null;
-  }
-
-  /// Get download URL
-  Future<String?> getDownloadURL(String path) async {
-    // TODO: Implement actual Firebase storage URL
-    debugPrint("Firebase getDownloadURL: $path");
-    return null;
-  }
-
-  /// Delete file
-  Future<bool> deleteFile(String path) async {
-    // TODO: Implement actual Firebase storage delete
-    debugPrint("Firebase deleteFile: $path");
-    return true;
   }
 }

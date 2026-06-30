@@ -12,6 +12,7 @@ class ChatMessageModel {
   });
 
   Map<String, dynamic> toJson() => {
+    
     'id': id,
     'content': content,
     'sender': sender.name,
@@ -19,6 +20,7 @@ class ChatMessageModel {
   };
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) => ChatMessageModel(
+    
     id: json['id'] as String,
     content: json['content'] as String,
     sender: ChatMessageSender.values.firstWhere(
