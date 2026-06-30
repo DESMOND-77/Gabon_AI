@@ -17,6 +17,12 @@ class AuthService extends ChangeNotifier {
   bool get isLoggedIn => _currentUser != null;
   bool get isAdmin => _currentUser?.role == UserRole.admin;
 
+  /// Le Firebase Auth UID en direct (== `request.auth.uid` dans les règles
+  /// Firestore). À privilégier sur `currentUser.id` pour toute requête soumise
+  /// aux règles de sécurité, car le profil mis en cache peut être obsolète.
+  String? get firebaseUid =>
+      _firebaseAuth.currentUser?.uid ?? _currentUser?.id;
+
   // Firebase Auth Service instance
   final FirebaseAuthService _firebaseAuth = FirebaseAuthService();
 

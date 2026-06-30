@@ -32,7 +32,7 @@ class _PeerChatScreenState extends State<PeerChatScreen> {
   void initState() {
     super.initState();
     _service = context.read<PeerMessagingService>();
-    _currentUserId = context.read<AuthService>().currentUser?.id ?? '';
+    _currentUserId = context.read<AuthService>().firebaseUid ?? '';
     _markRead();
   }
 

@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:gabonai/data/models/conversation_model.dart';
 import 'package:gabonai/data/models/listing_model.dart';
@@ -47,7 +48,20 @@ class PeerMessagingService {
     required ListingModel listing,
     required UserModel currentUser,
   }) async {
-    final buyerId = currentUser.id;
+    // IMPORTANT : buyerId DOIT être le Firebase Auth UID (== request.auth.uid),
+    // sinon les règles Firestore refusent la requête (arrayContains) ET la
+    // création (auth.uid in participantIds). On le lit directement depuis
+    // FirebaseAuth pour ne pas dépendre d'un éventuel currentUser.id obsolète.
+    final authUid = FirebaseAuth.instance.currentUser?.uid;
+    if (authUid == null) {
+      throw StateError('Utilisateur non authentifié');
+    }
+    if (authUid != currentUser.id) {
+      debugPrint(
+          'PeerMessaging: currentUser.id (${currentUser.id}) != authUid '
+          '($authUid) — utilisation de authUid pour respecter les règles.');
+    }
+    final buyerId = authUid;
     final sellerId = listing.creatorId;
 
     // Recherche du triplet [annonce + acheteur + vendeur].

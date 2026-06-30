@@ -32,7 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final authService = context.watch<AuthService>();
     final colorScheme = Theme.of(context).colorScheme;
-    final currentUserId = authService.currentUser?.id ?? '';
+    final currentUserId = authService.firebaseUid ?? '';
 
     // Onglets (l'onglet Messages est inséré à l'index 2) :
     //   User  : 0 Chat IA · 1 Annonces · 2 Messages · 3 Publier · 4 Profil

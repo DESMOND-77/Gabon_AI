@@ -82,7 +82,7 @@ class _ConversationsListScreenState extends State<ConversationsListScreen> {
   @override
   Widget build(BuildContext context) {
     final authService = context.watch<AuthService>();
-    final currentUserId = authService.currentUser?.id ?? '';
+    final currentUserId = authService.firebaseUid ?? '';
     final service = context.read<PeerMessagingService>();
     final colorScheme = Theme.of(context).colorScheme;
 
