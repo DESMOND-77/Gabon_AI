@@ -72,16 +72,16 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
 
 ## ✨ Fonctionnalités
 
-| | Fonctionnalité | Description |
-| --- | --- | --- |
-| 🔐 | **Authentification Firebase** | Email/mot de passe + Google Sign-In, avec migration automatique vers le Firebase Auth UID |
-| 🤖 | **Assistant IA contextuel** | Réponses enrichies des annonces réelles (via OpenRouter), avec repli local |
-| 📋 | **Marketplace modérée** | Création, édition et modération d'annonces (panneau admin) |
-| 💬 | **Messagerie privée P2P** | Chat acheteur ↔ vendeur style WhatsApp, scoppé à une annonce |
-| 🔔 | **Notifications push** | FCM gérées exclusivement par Cloud Functions (nouvelles annonces, statut, messages) |
-| 🔄 | **Temps réel** | Streams Firestore — l'UI se met à jour automatiquement |
-| 🎨 | **Thèmes clair / sombre** | Support complet Material Design 3 |
-| 📴 | **Mode hors ligne** | Cache local (SharedPreferences) + persistance native Firestore |
+|     | Fonctionnalité                | Description                                                                               |
+| --- | ----------------------------- | ----------------------------------------------------------------------------------------- |
+| 🔐  | **Authentification Firebase** | Email/mot de passe + Google Sign-In, avec migration automatique vers le Firebase Auth UID |
+| 🤖  | **Assistant IA contextuel**   | Réponses enrichies des annonces réelles (via OpenRouter), avec repli local                |
+| 📋  | **Marketplace modérée**       | Création, édition et modération d'annonces (panneau admin)                                |
+| 💬  | **Messagerie privée P2P**     | Chat acheteur ↔ vendeur style WhatsApp, scoppé à une annonce                              |
+| 🔔  | **Notifications push**        | FCM gérées exclusivement par Cloud Functions (nouvelles annonces, statut, messages)       |
+| 🔄  | **Temps réel**                | Streams Firestore — l'UI se met à jour automatiquement                                    |
+| 🎨  | **Thèmes clair / sombre**     | Support complet Material Design 3                                                         |
+| 📴  | **Mode hors ligne**           | Cache local (SharedPreferences) + persistance native Firestore                            |
 
 ### 🗂️ Catégories d'annonces
 
@@ -114,16 +114,16 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
 
 <div align="center">
 
-| Couche | Technologies |
-| --- | --- |
-| **Framework** | ![Flutter](https://img.shields.io/badge/-Flutter-02569B?logo=flutter&logoColor=white) ![Dart](https://img.shields.io/badge/-Dart-0175C2?logo=dart&logoColor=white) |
-| **State / Routing** | `provider` · `go_router` |
-| **Backend** | ![Firebase](https://img.shields.io/badge/-Firebase-FFCA28?logo=firebase&logoColor=black) Auth · Firestore · Cloud Messaging |
-| **Serverless** | ![Node.js](https://img.shields.io/badge/-Node.js-339933?logo=node.js&logoColor=white) Cloud Functions |
-| **IA** | OpenRouter API (`http`) + repli local |
-| **Notifications** | `firebase_messaging` · `flutter_local_notifications` |
-| **UI** | Material Design 3 · `google_fonts` |
-| **Stockage local** | `shared_preferences` |
+| Couche              | Technologies                                                                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Framework**       | ![Flutter](https://img.shields.io/badge/-Flutter-02569B?logo=flutter&logoColor=white) ![Dart](https://img.shields.io/badge/-Dart-0175C2?logo=dart&logoColor=white) |
+| **State / Routing** | `provider` · `go_router`                                                                                                                                           |
+| **Backend**         | ![Firebase](https://img.shields.io/badge/-Firebase-FFCA28?logo=firebase&logoColor=black) Auth · Firestore · Cloud Messaging                                        |
+| **Serverless**      | ![Node.js](https://img.shields.io/badge/-Node.js-339933?logo=node.js&logoColor=white) Cloud Functions                                                              |
+| **IA**              | OpenRouter API (`http`) + repli local                                                                                                                              |
+| **Notifications**   | `firebase_messaging` · `flutter_local_notifications`                                                                                                               |
+| **UI**              | Material Design 3 · `google_fonts`                                                                                                                                 |
+| **Stockage local**  | `shared_preferences`                                                                                                                                               |
 
 </div>
 
@@ -253,12 +253,12 @@ firebase deploy --only firestore:rules --project <project-id>
 
 ## ☁️ Cloud Functions
 
-| Fonction | Déclencheur | Rôle |
-| --- | --- | --- |
-| `onNewListing` | création `category/{id}` | Notifie les admins |
-| `onListingStatusUpdate` | update `category/{id}` | Notifie le créateur (+ `all_users` si approuvée) |
-| `onNewPeerMessage` | création `conversations/{id}/messages/{id}` | Notifie le destinataire (`type: peer_chat`) |
-| `cleanupOldNotifications` | planifiée (quotidienne) | Purge les notifications > 30 jours |
+| Fonction                  | Déclencheur                                 | Rôle                                             |
+| ------------------------- | ------------------------------------------- | ------------------------------------------------ |
+| `onNewListing`            | création `category/{id}`                    | Notifie les admins                               |
+| `onListingStatusUpdate`   | update `category/{id}`                      | Notifie le créateur (+ `all_users` si approuvée) |
+| `onNewPeerMessage`        | création `conversations/{id}/messages/{id}` | Notifie le destinataire (`type: peer_chat`)      |
+| `cleanupOldNotifications` | planifiée (quotidienne)                     | Purge les notifications > 30 jours               |
 
 ```bash
 cd functions && npm install
