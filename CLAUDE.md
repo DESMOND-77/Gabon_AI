@@ -48,9 +48,12 @@ This is a Flutter app (Gabon AI Agent) — a marketplace + AI chatbot for local 
 
 ### State management & routing
 
-- **Provider** for state management. Three top-level `ChangeNotifier` services are wired in `main.dart`: `AuthService`, `ListingService`, `ChatService`.
-- **GoRouter** for navigation. Routes are defined in `lib/core/routes/app_router.dart`. The router exposes a `static late GoRouter router` field (set by `createRouter()`) used by `FirebaseMessagingService` to navigate on notification tap. `HomeScreen` receives an `initialTab` int via GoRouter's `extra` parameter to open a specific tab from a notification.
-- The admin panel is embedded inside `HomeScreen` as tab index 3 (for admin users) via `IndexedStack` — it has no separate GoRoute.
+- **Provider** for state management. Services wired in `main.dart`: `AuthService`, `ListingService`, `ChatService` (as `ChangeNotifierProvider`), and `PeerMessagingService` (as a plain `Provider` — it is stream-based and does not call `notifyListeners`).
+- **GoRouter** for navigation. Routes are defined in `lib/core/routes/app_router.dart`. The router exposes a `static late GoRouter router` field (set by `createRouter()`) used by `FirebaseMessagingService` to navigate on notification tap. `HomeScreen` receives an `initialTab` int via GoRouter's `extra` parameter to open a specific tab. The `/conversation/:id` route deep-links into `PeerChatScreen` (used by both the conversations list and `peer_chat` push notifications) — build its path with `AppRoutes.conversationPath(id)`.
+- **`HomeScreen` tab indices** (an `IndexedStack`; admin sees two extra tabs). The **Messages tab is index 2**:
+  - Regular user: `0` Chat IA · `1` Annonces · `2` Messages · `3` Publier · `4` Profil
+  - Admin: `0` Chat IA · `1` Annonces · `2` Messages · `3` Publier · `4` Admin · `5` Profil
+  - The admin panel and conversations list have no standalone GoRoute — they live inside the `IndexedStack`. When changing tab order, update **both** `home_screen.dart` and the `extra:` indices in `FirebaseMessagingService._handleNotificationTap`.
 
 ### Service layer (`lib/services/`)
 
@@ -59,6 +62,16 @@ This is a Flutter app (Gabon AI Agent) — a marketplace + AI chatbot for local 
 - **`ChatService`** — manages AI chat sessions. Each session is persisted in Firestore (`chats` collection) and locally. On every message, builds a full prompt with all listing data injected as context, then calls `OpenAiService`.
 - **`OpenAiService`** — thin HTTP client targeting the **OpenRouter** API (`https://openrouter.ai/api/v1/chat/completions`). The model list is in `openai_service.dart`; the last entry in `openR0uterModels` is the active model. Throws `QuotaExceededException` on 429 responses; `ChatService` catches this and surfaces a user-friendly message.
 - **`NotificationService`** — singleton facade over `LocalNotificationService` (flutter_local_notifications) and `FirebaseMessagingService` (FCM). Topic subscriptions: **admins subscribe to `admin` only**; **regular users subscribe to `all_users` only**. Admins must not be in `all_users` or they receive notifications for their own approval actions.
+- **`PeerMessagingService`** — private buyer↔seller messaging, **fully isolated** from the AI `ChatService`/`chats` collection. Pure stream-based Firestore access (no manual `SharedPreferences` cache — relies on cloud_firestore's built-in offline persistence). Key methods: `getConversationsStream`, `getOrCreateConversation`, `getMessagesStream`, `sendMessage`, `markAsRead`, `deleteConversations`. The conversations stream filters `deletedFor` and sorts **client-side** to avoid needing a composite index (array-contains + orderBy).
+
+### Peer-to-peer messaging (`conversations` collection)
+
+A WhatsApp/Marketplace-style private chat between a listing's creator (seller) and an interested user (buyer), scoped to a listing. Entry point: the **"Contacter l'offreur"** button inside the listing detail bottom sheet (`listing_card.dart`), hidden when the viewer is the listing creator. UI lives in `lib/presentation/screens/messaging/` (`ConversationsListScreen`, `PeerChatScreen`).
+
+- A conversation is unique per **[listingId + buyerId + sellerId]** triplet; `getOrCreateConversation` reuses an existing one and "reactivates" it (removes the user from `deletedFor`).
+- **Soft delete only**: deleting a conversation adds the user's UID to `deletedFor` (it stays visible for the other participant); there is no hard delete (rules forbid it).
+- **Unread counts** are tracked in an `unreadCounts` map field `{userId: count}` on the conversation doc — incremented for the recipient on send, reset to 0 via `markAsRead` when the recipient opens the chat. This drives the per-tile badge and the Messages tab badge.
+- Chat date formatting helpers (`formatMessageTime`, `formatConversationTimestamp`, `formatDateSeparator`) live in `lib/core/utils/date_utils.dart` and use the `fr_FR` locale — `main.dart` calls `initializeDateFormatting('fr_FR', null)` at startup so these don't throw.
 
 ### FCM notification architecture
 
@@ -69,6 +82,7 @@ Push notifications are handled **exclusively by Cloud Functions** — the Flutte
 | New listing created | `onNewListing` Cloud Function | Admin FCM tokens directly |
 | Listing approved | `onListingStatusUpdate` Cloud Function | Creator token + `all_users` topic |
 | Listing rejected | `onListingStatusUpdate` Cloud Function | Creator token only |
+| New peer message | `onNewPeerMessage` Cloud Function | Recipient token (other participant), `type: peer_chat` |
 
 The Flutter client handles **incoming** FCM messages:
 - **Foreground**: `FirebaseMessaging.onMessage` → shows a local notification via `flutter_local_notifications`.
@@ -81,8 +95,11 @@ The Flutter client handles **incoming** FCM messages:
 Node.js v1 functions (ESLint configured for ES2020):
 - `onNewListing` — Firestore trigger on `category/{listingId}` create → notifies all admin FCM tokens.
 - `onListingStatusUpdate` — Firestore trigger on `category/{listingId}` update → notifies listing creator on approve/reject; sends to `all_users` topic on approve.
+- `onNewPeerMessage` — Firestore trigger on `conversations/{convId}/messages/{msgId}` create → notifies the other participant. Sender name is read from the conversation snapshot (`buyerName`/`sellerName`); recipient token from `users/{uid}`.
 - `sendNotification`, `subscribeToTopic`, `unsubscribeFromTopic` — callable HTTPS functions.
 - `cleanupOldNotifications` — scheduled daily to purge notifications older than 30 days.
+
+> **Deploying functions requires the Blaze (pay-as-you-go) plan.** The project is currently on Spark, so `firebase deploy --only functions` fails with an Artifact Registry / API-enablement error until upgraded. Firestore rules deploy fine on Spark.
 
 ### Firestore data model
 
@@ -90,8 +107,9 @@ Node.js v1 functions (ESLint configured for ES2020):
 |---|---|
 | `users` | User profiles; document ID = **Firebase Auth UID** (critical); `role` field is `"user"` or `"admin"`; `fcmToken` for push |
 | `category` | All listings regardless of category; `status` is `"pending"`, `"approved"`, or `"rejected"` |
-| `chats` | Chat sessions with embedded `messages` array; scoped to `userId` |
+| `chats` | AI chat sessions with embedded `messages` array; scoped to `userId` |
 | `notifications` | Per-user notification history |
+| `conversations` | P2P buyer↔seller chats (one per listing+buyer+seller triplet); messages in a `messages` subcollection. **Separate from `chats`.** |
 
 ### Firestore security rules
 
@@ -100,6 +118,7 @@ Node.js v1 functions (ESLint configured for ES2020):
 - `category`: clients can create with `status='pending'` only; creators can edit content but not `status`; only admins can change `status`.
 - `notifications`: client creation restricted to admins; Cloud Functions (Admin SDK) bypass rules.
 - `users`: `role` field is immutable from the client; only Firebase Admin SDK / Firestore console can promote a user to admin.
+- `conversations`: read/update only by a participant; `participantIds` is immutable after creation; **no hard delete** (`allow delete: if false` — deletion is the soft-delete `deletedFor` pattern). Messages require `senderId == request.auth.uid` and a 1–5000 char `text`; message updates are limited to the `isRead` flag.
 
 ### Persistence pattern
 

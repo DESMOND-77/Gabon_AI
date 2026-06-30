@@ -5,10 +5,12 @@ import 'package:gabonai/core/routes/app_router.dart';
 import 'package:gabonai/services/auth_service.dart';
 import 'package:gabonai/services/listing_service.dart';
 import 'package:gabonai/services/chat_service.dart';
+import 'package:gabonai/services/peer_messaging_service.dart';
 import 'package:gabonai/services/api/openai_service.dart';
 import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'firebase_options.dart';
 
 // Doit être une fonction top-level (pas dans une classe) et annotée pour
@@ -32,6 +34,9 @@ void main() async {
   // Doit être enregistré avant runApp, après Firebase.initializeApp.
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
+  // Données de locale FR pour le formatage des dates de la messagerie.
+  await initializeDateFormatting('fr_FR', null);
+
   final notificationService = NotificationService();
   await notificationService.initialize();
 
@@ -50,12 +55,14 @@ class _MyAppState extends State<MyApp> {
   late final ListingService _listingService;
   late final OpenAiService _openAiService;
   late final ChatService _chatService;
+  late final PeerMessagingService _peerMessagingService;
 
   @override
   void initState() {
     super.initState();
     _authService = AuthService();
     _listingService = ListingService();
+    _peerMessagingService = PeerMessagingService();
     // read key from dart-define (flutter run --dart-define=OPENAI_API_KEY=key)
     // const openAiKey = String.fromEnvironment('OPENAI_API_KEY', defaultValue: '');
     const openAiKey =
@@ -85,6 +92,7 @@ class _MyAppState extends State<MyApp> {
         ChangeNotifierProvider.value(value: _authService),
         ChangeNotifierProvider.value(value: _listingService),
         ChangeNotifierProvider.value(value: _chatService),
+        Provider<PeerMessagingService>.value(value: _peerMessagingService),
       ],
       child: Builder(
         builder: (context) {

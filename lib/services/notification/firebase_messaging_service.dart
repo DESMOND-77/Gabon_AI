@@ -130,8 +130,8 @@ class FirebaseMessagingService {
 
   /// Navigation réelle vers l'écran approprié selon le type de notification.
   ///
-  /// Index des onglets (utilisateur) : 0=Chat 1=Annonces 2=Publier 3=Profil
-  /// Index des onglets (admin)        : 0=Chat 1=Annonces 2=Publier 3=Admin 4=Profil
+  /// Index des onglets (utilisateur) : 0=Chat 1=Annonces 2=Messages 3=Publier 4=Profil
+  /// Index des onglets (admin)        : 0=Chat 1=Annonces 2=Messages 3=Publier 4=Admin 5=Profil
   void _handleNotificationTap(Map<String, dynamic> data) {
     final type = data['type'] as String?;
 
@@ -140,8 +140,8 @@ class FirebaseMessagingService {
     try {
       switch (type) {
         case 'new_listing':
-          // Nouvel annonce en attente → onglet Admin (index 3 pour un admin)
-          AppRouter.router.go(AppRoutes.home, extra: 3);
+          // Nouvelle annonce en attente → onglet Admin (index 4 pour un admin)
+          AppRouter.router.go(AppRoutes.home, extra: 4);
         case 'listing_approved':
         case 'listing_rejected':
           // Statut de l'annonce → onglet Annonces (index 1)
@@ -149,6 +149,15 @@ class FirebaseMessagingService {
         case 'new_post':
           // Nouvelle annonce approuvée → onglet Annonces (index 1)
           AppRouter.router.go(AppRoutes.home, extra: 1);
+        case 'peer_chat':
+          // Nouveau message privé → ouvre directement la conversation, ou à
+          // défaut l'onglet Messages (index 2).
+          final conversationId = data['conversationId'] as String?;
+          if (conversationId != null && conversationId.isNotEmpty) {
+            AppRouter.router.go(AppRoutes.conversationPath(conversationId));
+          } else {
+            AppRouter.router.go(AppRoutes.home, extra: 2);
+          }
         default:
           AppRouter.router.go(AppRoutes.home);
       }

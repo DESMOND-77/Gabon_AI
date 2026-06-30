@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:gabonai/presentation/screens/auth/login_screen.dart';
 import 'package:gabonai/presentation/screens/auth/register_screen.dart';
 import 'package:gabonai/presentation/screens/home/home_screen.dart';
+import 'package:gabonai/presentation/screens/messaging/peer_chat_screen.dart';
 import 'package:gabonai/presentation/screens/splash/splash_screen.dart';
 import 'package:gabonai/services/auth_service.dart';
 
@@ -65,6 +66,13 @@ class AppRouter {
             ),
           ),
         ),
+        GoRoute(
+          path: '${AppRoutes.conversation}/:id',
+          name: 'conversation',
+          builder: (context, state) => PeerChatScreen(
+            conversationId: state.pathParameters['id']!,
+          ),
+        ),
       ],
     );
     return router;
@@ -76,5 +84,9 @@ class AppRoutes {
   static const String login = '/login';
   static const String register = '/register';
   static const String home = '/home';
+  static const String conversation = '/conversation';
+
+  /// Construit le chemin vers une conversation précise.
+  static String conversationPath(String id) => '$conversation/$id';
 }
 

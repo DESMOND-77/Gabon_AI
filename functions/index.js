@@ -325,6 +325,77 @@ exports.onListingStatusUpdate = functions.firestore
     });
 
 /**
+ * Triggered when a new peer-to-peer message is created.
+ * Notifies the recipient (the participant who is not the sender).
+ */
+exports.onNewPeerMessage = functions.firestore
+    .document("conversations/{convId}/messages/{msgId}")
+    .onCreate(async (snapshot, context) => {
+      const message = snapshot.data();
+      const convId = context.params.convId;
+
+      if (!message || !message.senderId) {
+        console.log("No message data / senderId");
+        return;
+      }
+
+      try {
+        const convDoc = await db.collection("conversations").doc(convId).get();
+        if (!convDoc.exists) {
+          console.log("Conversation not found:", convId);
+          return;
+        }
+        const conv = convDoc.data();
+        const participants = conv.participantIds || [];
+        const recipientId = participants.find((p) => p !== message.senderId);
+        if (!recipientId) {
+          console.log("No recipient found for message");
+          return;
+        }
+
+        // Nom de l'expéditeur depuis le snapshot de la conversation.
+        const senderName =
+          message.senderId === conv.buyerId ?
+            conv.buyerName :
+            conv.sellerName;
+
+        // Token FCM du destinataire (doc id = Firebase Auth UID).
+        const recipientDoc = await db
+            .collection("users")
+            .doc(String(recipientId))
+            .get();
+        const recipientToken =
+          recipientDoc.exists && recipientDoc.data().fcmToken ?
+            recipientDoc.data().fcmToken :
+            null;
+
+        if (!recipientToken) {
+          console.log("Recipient has no FCM token:", recipientId);
+          return;
+        }
+
+        const preview =
+          message.text && message.text.length > 80 ?
+            `${message.text.substring(0, 80)}…` :
+            message.text || "";
+
+        await sendNotificationToUser(
+            recipientToken,
+            senderName || "Nouveau message",
+            preview,
+            {
+              type: "peer_chat",
+              conversationId: convId,
+              senderId: message.senderId,
+            },
+        );
+        console.log(`Notified recipient ${recipientId} of new message`);
+      } catch (error) {
+        console.log("Error in onNewPeerMessage:", error);
+      }
+    });
+
+/**
  * HTTP endpoint to send notification to a specific user
  * Can be called from the app for custom notifications
  */

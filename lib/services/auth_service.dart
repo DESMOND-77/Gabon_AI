@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:gabonai/services/api/firebase/firebase_service.dart';
 import 'package:gabonai/services/notification/notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:uuid/uuid.dart';
 import 'package:gabonai/data/models/user_model.dart';
 import 'package:gabonai/core/constants/app_constants.dart';
 
