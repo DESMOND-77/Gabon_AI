@@ -185,15 +185,17 @@ class ListingService extends ChangeNotifier {
   }
 
   /// Supprime une annonce.
+  ///
+  /// La suppression doit d'abord réussir côté Firestore (les règles
+  /// n'autorisent que le créateur ou un admin). En cas d'échec (ex.
+  /// permission refusée), on ne touche pas au cache local et on retourne
+  /// false — sinon l'annonce réapparaîtrait au prochain snapshot du stream.
   Future<bool> deleteListing(String listingId) async {
     try {
-      try {
-        await FirestoreService.deleteCategory(listingId);
-      } catch (e) {
-        debugPrint('Firebase deleteCategory: $e');
-      }
+      await FirestoreService.deleteCategory(listingId);
       _listings.removeWhere((l) => l.fId == listingId);
       await _saveListings();
+      notifyListeners();
       return true;
     } catch (e) {
       debugPrint('deleteListing: $e');
