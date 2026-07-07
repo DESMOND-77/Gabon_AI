@@ -33,8 +33,9 @@ class _ChatScreenState extends State<ChatScreen> {
     // read the ChatService once and attach a listener to scroll when messages change
     _chatService = context.read<ChatService>();
     _chatService.addListener(_onMessagesChanged);
-    // ensure we scroll to bottom after first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+    // ensure we scroll to bottom after first frame (saut instantané)
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _scrollToBottom(animate: false));
     Future.microtask(
       () => Provider.of<ChatService>(context, listen: false).loadChatSessions(),
     );
@@ -48,16 +49,25 @@ class _ChatScreenState extends State<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
   }
 
-  void _scrollToBottom() {
-    if (_scrollController.hasClients) {
-      Future.delayed(const Duration(milliseconds: 300), () {
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Auto-scroll vers le bas. [animate] = false pour un saut instantané
+  /// (ouverture / premier chargement), true pour les nouveaux messages.
+  void _scrollToBottom({bool animate = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      final target = _scrollController.position.maxScrollExtent;
+      if (animate) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
+          target,
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
-      });
-    }
+      } else {
+        _scrollController.jumpTo(target);
+      }
+    });
   }
 
   Future<void> _sendMessage() async {
@@ -192,7 +202,21 @@ class _ChatScreenState extends State<ChatScreen> {
                     itemCount: chatService.messages.length,
                     itemBuilder: (context, index) {
                       final message = chatService.messages[index];
-                      return _MessageBubble(message: message);
+                      // Regroupement : on insère un séparateur de date dès que
+                      // le message change de jour par rapport au précédent.
+                      final showDateSeparator = index == 0 ||
+                          !_isSameDay(
+                            chatService.messages[index - 1].timestamp,
+                            message.timestamp,
+                          );
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (showDateSeparator)
+                            _DateSeparator(date: message.timestamp),
+                          _MessageBubble(message: message),
+                        ],
+                      );
                     },
                   ),
           ),
@@ -259,6 +283,35 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Séparateur de date centré dans le flux de messages :
+/// "Aujourd'hui" · "Hier" · "Lundi" · "12 juin 2025".
+class _DateSeparator extends StatelessWidget {
+  final DateTime date;
+  const _DateSeparator({required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            utils.DateUtils.formatDateSeparator(date),
+            style: context.textStyles.labelSmall
+                ?.withColor(colorScheme.onSurfaceVariant),
+          ),
+        ),
       ),
     );
   }
@@ -433,7 +486,7 @@ class _MessageBubble extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  utils.DateUtils.formatTime(message.timestamp),
+                  utils.DateUtils.formatMessageTime(message.timestamp),
                   style: context.textStyles.labelSmall
                       ?.withColor(colorScheme.onSurfaceVariant),
                 ),

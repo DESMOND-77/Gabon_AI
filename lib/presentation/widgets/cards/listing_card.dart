@@ -8,6 +8,7 @@ import 'package:gabonai/core/theme/app_typography.dart';
 import 'package:gabonai/core/utils/date_utils.dart' as utils;
 import 'package:gabonai/presentation/widgets/auto_scrolling_text.dart';
 import 'package:gabonai/services/auth_service.dart';
+import 'package:gabonai/services/listing_service.dart';
 import 'package:gabonai/services/peer_messaging_service.dart';
 
 class ListingCard extends StatelessWidget {
@@ -226,6 +227,7 @@ class ListingCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               _ContactSellerButton(listing: listing),
+              _DeleteListingButton(listing: listing),
               const SizedBox(height: AppSpacing.md),
             ],
           ),
@@ -294,6 +296,99 @@ class _ContactSellerButtonState extends State<_ContactSellerButton> {
               )
             : const Icon(Icons.chat_bubble_outline),
         label: Text(_loading ? 'Ouverture…' : 'Contacter l\'offreur'),
+      ),
+    );
+  }
+}
+
+/// Bouton "Supprimer l'annonce" affiché dans la fiche d'une annonce.
+/// Visible uniquement pour le créateur de l'annonce OU un administrateur.
+class _DeleteListingButton extends StatefulWidget {
+  final ListingModel listing;
+  const _DeleteListingButton({required this.listing});
+
+  @override
+  State<_DeleteListingButton> createState() => _DeleteListingButtonState();
+}
+
+class _DeleteListingButtonState extends State<_DeleteListingButton> {
+  bool _loading = false;
+
+  Future<void> _confirmAndDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Supprimer l\'annonce'),
+        content: const Text(
+          'Voulez-vous vraiment supprimer cette annonce ? '
+          'Cette action est irréversible.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _loading = true);
+    final listingService = context.read<ListingService>();
+    final success = await listingService.deleteListing(widget.listing.fId);
+    if (!mounted) return;
+
+    // Ferme la fiche puis informe l'utilisateur.
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success ? 'Annonce supprimée' : 'Échec de la suppression',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.read<AuthService>();
+    final currentUser = auth.currentUser;
+    // Seuls le créateur de l'annonce ou un admin peuvent supprimer.
+    final canDelete = currentUser != null &&
+        (currentUser.id == widget.listing.creatorId || auth.isAdmin);
+    if (!canDelete) return const SizedBox.shrink();
+
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sm),
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: _loading ? null : _confirmAndDelete,
+          style: OutlinedButton.styleFrom(
+            foregroundColor: colorScheme.error,
+            side: BorderSide(color: colorScheme.error),
+          ),
+          icon: _loading
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: colorScheme.error,
+                  ),
+                )
+              : const Icon(Icons.delete_outline),
+          label: Text(_loading ? 'Suppression…' : 'Supprimer l\'annonce'),
+        ),
       ),
     );
   }
