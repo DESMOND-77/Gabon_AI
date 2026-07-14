@@ -91,15 +91,15 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
 
 ## 📸 Captures d'écran
 
-> _À compléter — placez vos captures dans `assets/screenshots/` et référencez-les ici._
-
 <div align="center">
 <table>
   <tr>
     <td align="center"><b>Chat IA</b></td>
     <td align="center"><b>Annonces</b></td>
     <td align="center"><b>Messagerie</b></td>
-  </tr>
+      <td align="center">
+<b>Profile</b></td>
+    </tr>
   <tr>
     <td><img src="assets/screenshots/chat.png" width="200" alt="Chat IA"/></td>
     <td><img src="assets/screenshots/feed.png" width="200" alt="Annonces"/></td>
@@ -309,8 +309,8 @@ Ce projet est distribué sous licence **MIT**. Voir le fichier [`LICENSE`](LICEN
 ---
 
 ## 👤 Auteur & Remerciements
-
-- **Auteur principal** — [@DESMOND-77](https://github.com/DESMOND-77)
+<!--
+#- **Auteur principak** — [@DESMOND-77](https://github.com/DESMOND-77)-->
 - Construit avec [Flutter](https://flutter.dev/) & [Firebase](https://firebase.google.com/)
 - Modèles IA via [OpenRouter](https://openrouter.ai/)
 
