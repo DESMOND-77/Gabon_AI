@@ -104,6 +104,7 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
     <td><img src="assets/screenshots/chat.png" width="200" alt="Chat IA"/></td>
     <td><img src="assets/screenshots/feed.png" width="200" alt="Annonces"/></td>
     <td><img src="assets/screenshots/messaging.png" width="200" alt="Messagerie"/></td>
+<td><img src="assets/screenshots/profile.png" width="200" alt="profile"/></td>
   </tr>
 </table>
 </div>
