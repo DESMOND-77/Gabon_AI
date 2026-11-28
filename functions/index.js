@@ -10,14 +10,8 @@
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 
-const serviceAccount = require("./agentai-be16f-firebase-adminsdk-fbsvc-59d4ad657c.json");
-
-// Initialize Firebase Admin
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-});
-
-// admin.initializeApp();
+// Use the runtime's Application Default Credentials. Never commit service-account keys.
+admin.initializeApp();
 
 // Firestore reference
 const db = admin.firestore();
