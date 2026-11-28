@@ -7,7 +7,7 @@
     {
       "codebase": "default",
       "engines": {
-        "nodejs": "18"
+        "nodejs": "24"
       },
       "source": "functions",
       "ignore": [
