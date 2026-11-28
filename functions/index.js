@@ -10,14 +10,8 @@
 const functions = require("firebase-functions");
 const admin = require("firebase-admin");
 
-const serviceAccount = require("./agentai-be16f-firebase-adminsdk-fbsvc-59d4ad657c.json");
-
-// Initialize Firebase Admin
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount),
-});
-
-// admin.initializeApp();
+// Use the runtime's Application Default Credentials. Never commit service-account keys.
+admin.initializeApp();
 
 // Firestore reference
 const db = admin.firestore();
@@ -400,11 +394,19 @@ exports.onNewPeerMessage = functions.firestore
  * Can be called from the app for custom notifications
  */
 exports.sendNotification = functions.https.onCall(async (data, context) => {
-  // Verify user is authenticated
   if (!context.auth) {
     throw new functions.https.HttpsError(
         "unauthenticated",
         "User must be authenticated",
+    );
+  }
+
+  // Sending arbitrary push notifications is an administrative operation.
+  const caller = await db.collection("users").doc(context.auth.uid).get();
+  if (!caller.exists || caller.data().role !== "admin") {
+    throw new functions.https.HttpsError(
+        "permission-denied",
+        "Only administrators can send notifications",
     );
   }
 
@@ -534,3 +536,72 @@ exports.cleanupOldNotifications = functions.pubsub
         console.log("Error cleaning up notifications:", error);
       }
     });
+
+
+// ==================== OPENAI PROXY ====================
+// The API key is stored in Google Secret Manager and is never shipped to Flutter.
+const {onRequest} = require("firebase-functions/v2/https");
+const {defineSecret} = require("firebase-functions/params");
+const openaiApiKey = defineSecret("OPENAI_API_KEY");
+
+exports.generateAiResponse = onRequest(
+    {secrets: [openaiApiKey], cors: true, timeoutSeconds: 60},
+    async (req, res) => {
+      if (req.method !== "POST") {
+        return res.status(405).json({error: "Method not allowed"});
+      }
+
+      const authorization = req.get("Authorization") || "";
+      const match = authorization.match(/^Bearer (.+)$/i);
+      if (!match) {
+        return res.status(401).json({error: "Authentication required"});
+      }
+
+      try {
+        await admin.auth().verifyIdToken(match[1]);
+      } catch (_) {
+        return res.status(401).json({error: "Invalid authentication"});
+      }
+
+      const prompt = req.body && req.body.prompt;
+      if (typeof prompt !== "string" || prompt.trim().length === 0 ||
+          prompt.length > 12000) {
+        return res.status(400).json({error: "Invalid prompt"});
+      }
+
+      try {
+        const response = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + openaiApiKey.value(),
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            input: prompt.trim(),
+          }),
+        });
+
+        const result = await response.json();
+        if (!response.ok) {
+          console.error("OpenAI request failed:", response.status);
+          return res.status(response.status === 429 ? 429 : 502)
+              .json({error: response.status === 429 ?
+                "AI quota or rate limit reached" : "AI provider unavailable"});
+        }
+
+        const answer = result.output_text ||
+          (result.output || []).flatMap((item) => item.content || [])
+              .filter((item) => item.type === "output_text")
+              .map((item) => item.text).join("");
+
+        if (!answer) {
+          return res.status(502).json({error: "Empty AI response"});
+        }
+        return res.status(200).json({response: answer});
+      } catch (error) {
+        console.error("OpenAI proxy error:", error.message);
+        return res.status(502).json({error: "AI provider unavailable"});
+      }
+    },
+);

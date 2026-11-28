@@ -75,7 +75,7 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
 |     | Fonctionnalité                | Description                                                                               |
 | --- | ----------------------------- | ----------------------------------------------------------------------------------------- |
 | 🔐  | **Authentification Firebase** | Email/mot de passe + Google Sign-In, avec migration automatique vers le Firebase Auth UID |
-| 🤖  | **Assistant IA contextuel**   | Réponses enrichies des annonces réelles (via OpenRouter), avec repli local                |
+| 🤖  | **Assistant IA contextuel**   | Réponses enrichies des annonces réelles (via OpenAI), avec repli local                |
 | 📋  | **Marketplace modérée**       | Création, édition et modération d'annonces (panneau admin)                                |
 | 💬  | **Messagerie privée P2P**     | Chat acheteur ↔ vendeur style WhatsApp, scoppé à une annonce                              |
 | 🔔  | **Notifications push**        | FCM gérées exclusivement par Cloud Functions (nouvelles annonces, statut, messages)       |
@@ -121,7 +121,7 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
 | **State / Routing** | `provider` · `go_router`                                                                                                                                           |
 | **Backend**         | ![Firebase](https://img.shields.io/badge/-Firebase-FFCA28?logo=firebase&logoColor=black) Auth · Firestore · Cloud Messaging                                        |
 | **Serverless**      | ![Node.js](https://img.shields.io/badge/-Node.js-339933?logo=node.js&logoColor=white) Cloud Functions                                                              |
-| **IA**              | OpenRouter API (`http`) + repli local                                                                                                                              |
+| **IA**              | OpenAI API via Cloud Functions (`http`) + repli local                                                                                                                              |
 | **Notifications**   | `firebase_messaging` · `flutter_local_notifications`                                                                                                               |
 | **UI**              | Material Design 3 · `google_fonts`                                                                                                                                 |
 | **Stockage local**  | `shared_preferences`                                                                                                                                               |
@@ -163,7 +163,7 @@ Marketplace modérée + assistant IA contextuel pour les emplois, le logement, l
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) **3.6+** (Dart 3.6+)
 - Un compte [Firebase](https://console.firebase.google.com/)
-- (Optionnel) Une clé API OpenRouter / OpenAI
+- Une clé API OpenAI à configurer côté serveur Firebase (jamais dans Flutter)
 
 ### 1️⃣ Cloner le dépôt
 
@@ -179,6 +179,22 @@ cd Gabon_AI
 3. Activez **Firestore Database**.
 4. Placez `google-services.json` dans `android/app/` (et `GoogleService-Info.plist` dans `ios/Runner/` pour iOS).
 5. Déployez les règles : `firebase deploy --only firestore:rules --project <project-id>`.
+
+### Configurer la clé OpenAI côté serveur
+
+La clé ne doit jamais être ajoutée au code Flutter ni au dépôt Git. Configurez-la dans les secrets Firebase :
+
+```bash
+firebase functions:secrets:set OPENAI_API_KEY
+```
+
+Saisissez la clé lorsque Firebase le demande, puis déployez les fonctions après vérification :
+
+```bash
+firebase deploy --only functions --project <project-id>
+```
+
+La fonction `generateAiResponse` vérifie le jeton Firebase Auth avant d'appeler OpenAI. Le modèle configuré par défaut est `gpt-4o-mini`.
 
 ### 3️⃣ Installer les dépendances
 
@@ -312,7 +328,7 @@ Ce projet est distribué sous licence **MIT**. Voir le fichier [`LICENSE`](LICEN
 <!--
 #- **Auteur principak** — [@DESMOND-77](https://github.com/DESMOND-77)-->
 - Construit avec [Flutter](https://flutter.dev/) & [Firebase](https://firebase.google.com/)
-- Modèles IA via [OpenRouter](https://openrouter.ai/)
+- Modèles IA via [OpenAI](https://platform.openai.com/)
 
 <div align="center">
 
