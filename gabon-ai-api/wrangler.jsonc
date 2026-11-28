@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gabon-ai-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-28",
+  "observability": { "enabled": true },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "agentai-be16f",
+    "OPENAI_MODEL": "gpt-4o-mini",
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://localhost:5173"
+  },
+  "ratelimits": [{
+    "name": "USER_RATE_LIMITER",
+    "namespace_id": "2026112801",
+    "simple": { "limit": 20, "period": 60 }
+  }],
+  "secrets": { "required": ["OPENAI_API_KEY"] }
+}
