@@ -394,11 +394,19 @@ exports.onNewPeerMessage = functions.firestore
  * Can be called from the app for custom notifications
  */
 exports.sendNotification = functions.https.onCall(async (data, context) => {
-  // Verify user is authenticated
   if (!context.auth) {
     throw new functions.https.HttpsError(
         "unauthenticated",
         "User must be authenticated",
+    );
+  }
+
+  // Sending arbitrary push notifications is an administrative operation.
+  const caller = await db.collection("users").doc(context.auth.uid).get();
+  if (!caller.exists || caller.data().role !== "admin") {
+    throw new functions.https.HttpsError(
+        "permission-denied",
+        "Only administrators can send notifications",
     );
   }
 
